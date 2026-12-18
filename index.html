@@ -765,6 +765,137 @@
   }
   body.playing:not(.is-fs) .fs-hint { display: inline-flex; }
   body:has(.veil.show) .fs-hint { display: none; }
+  .modes {
+    display: inline-flex;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(255, 252, 248, .72);
+    border: 1px solid var(--line);
+  }
+  .modes button {
+    border: 0;
+    background: transparent;
+    border-radius: 999px;
+    padding: 7px 16px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .modes button.on { background: var(--ink); color: #fffdf8; }
+  #onlineBar { display: none; }
+  body.online #onlineBar { display: block; }
+  #onlineBar {
+    width: min(760px, 100%);
+    background: var(--card);
+    border: 1px solid rgba(255, 255, 255, .85);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(16px);
+    padding: 14px 18px;
+  }
+  .online-lead {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .online-row { display: flex; gap: 8px; margin-top: 8px; }
+  .online-name {
+    flex: 1;
+    border: 0;
+    border-bottom: 1px solid rgba(182, 139, 76, .45);
+    background: transparent;
+    font-family: var(--serif);
+    font-size: 20px;
+    padding: 4px 8px;
+  }
+  .code-input {
+    width: 150px;
+    text-align: center;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    font-family: var(--serif);
+    font-size: 18px;
+    border: 0;
+    border-bottom: 1px solid rgba(182, 139, 76, .45);
+    background: transparent;
+    padding: 4px 8px;
+  }
+  .online-note {
+    margin: 10px 0 0;
+    min-height: 16px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .online-note .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: #cbbdb8;
+    vertical-align: 1px;
+  }
+  .online-note .dot.on {
+    background: #2fbf8f;
+    box-shadow: 0 0 0 3px rgba(47, 191, 143, .16);
+  }
+  .room-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .field-label {
+    font-size: 10px;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .room-code {
+    font-family: var(--serif);
+    font-size: 38px;
+    letter-spacing: .14em;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .room-actions { display: flex; gap: 8px; }
+  body.online:not(.in-room) .seats,
+  body.online:not(.in-room) #levelGroup,
+  body.online:not(.in-room) .controls,
+  body.online:not(.in-room) .summary,
+  body.online:not(.in-room) .start { display: none; }
+  body.online .lifetime { display: none; }
+  body.online.host .seat.s2 .picks,
+  body.online.guest .seat.s1 .picks {
+    opacity: .4;
+    pointer-events: none;
+  }
+  body.online.guest #levelGroup,
+  body.online.guest .controls {
+    opacity: .58;
+    pointer-events: none;
+  }
+  body.online:not(.my-turn) .cell:not(.taken) { cursor: default; }
+  body.online:not(.my-turn) .cell:hover:not(.taken) { filter: none; }
+  body.in-room .name {
+    pointer-events: none;
+    background: transparent;
+    color: var(--ink);
+    -webkit-text-fill-color: var(--ink);
+    opacity: 1;
+  }
+  .start:disabled {
+    opacity: .55;
+    box-shadow: none;
+    cursor: default;
+    transform: none;
+  }
+  @media (max-width: 560px) {
+    .online-row { flex-direction: column; }
+    .code-input { width: 100%; }
+    .room-code { font-size: 30px; }
+  }
   @media (max-height: 820px) {
     #lobby { gap: 6px; padding-bottom: 10px; }
     h1 { font-size: clamp(32px, 4.6vh, 44px); }
@@ -841,6 +972,37 @@
         <h1>XO Games</h1>
         <p class="tag">Pick names, pick icons — or keep X and O — then play.</p>
       </div>
+      <div class="modes" id="modes">
+        <button type="button" data-mode="local" class="on">Same device</button>
+        <button type="button" data-mode="online">Play online</button>
+      </div>
+      <section id="onlineBar">
+        <div class="online-setup" id="onlineSetup">
+          <p class="online-lead">Play with someone far away. No password — just a name.</p>
+          <div class="online-row">
+            <input id="onlineName" class="online-name" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Your name" aria-label="Your name">
+            <button id="createRoom" class="btn primary" type="button">Create room</button>
+          </div>
+          <div class="online-row">
+            <input id="roomCode" class="code-input" maxlength="6" autocomplete="off" spellcheck="false" placeholder="Room code" aria-label="Room code">
+            <button id="joinRoom" class="btn ghost" type="button">Join room</button>
+          </div>
+          <p class="online-note" id="onlineStatus">Create a room and send the code, or enter a 6-character code to join.</p>
+        </div>
+        <div class="online-room" id="onlineRoom" hidden>
+          <div class="room-head">
+            <div>
+              <div class="field-label">Room code</div>
+              <div class="room-code" id="roomCodeLabel">—</div>
+            </div>
+            <div class="room-actions">
+              <button id="copyLink" class="btn ghost" type="button">Copy invite link</button>
+              <button id="leaveRoom" class="btn ghost" type="button">Leave</button>
+            </div>
+          </div>
+          <p class="online-note" id="roomNote"></p>
+        </div>
+      </section>
       <div class="seats">
         <section class="seat s1" id="seat1">
           <div class="preview" id="prev1"></div>
@@ -858,7 +1020,7 @@
           <div class="picks" id="picks2"></div>
         </section>
       </div>
-      <div class="group">
+      <div class="group" id="levelGroup">
         <div class="group-label">Level</div>
         <div class="levels" id="levels"></div>
       </div>
@@ -959,8 +1121,32 @@ const state = {
   board: [],
   locked: false,
   history: [],
-  winLines: []
+  winLines: [],
+  mode: "local",
+  phase: "lobby",
+  result: null,
+  resultShown: false,
+  last: null,
+  names: { 1: "Dad", 2: "Kid" },
+  online: {
+    role: null,
+    code: "",
+    peerName: "",
+    peerId: "",
+    peerLast: 0,
+    ws: null,
+    connected: false,
+    closedByUs: false,
+    reconnect: 0,
+    seq: 0,
+    lastSeq: 0,
+    lastSig: ""
+  }
 };
+const myId = Math.random().toString(36).slice(2, 10);
+let myName = "Player";
+let localBackup = null;
+let resultTimer = 0;
 
 let audioCtx = null;
 let toastTimer = 0;
@@ -971,6 +1157,9 @@ function iconBy(id) { return ICONS.find((i) => i.id === id) || ICONS[0]; }
 function levelBy() { return LEVELS.find((l) => l.id === state.level); }
 function matchBy() { return MATCHES.find((m) => m.id === state.match); }
 function nameOf(p) {
+  if (state.mode === "online") {
+    return (state.names && state.names[p]) || (p === 1 ? "Host" : "Guest");
+  }
   const raw = document.getElementById("name" + p).value.trim();
   return (raw || (p === 1 ? "Dad" : "Kid")).slice(0, 16);
 }
@@ -1143,13 +1332,18 @@ function paintSound() {
 
 function paintPreview(p) {
   const icon = iconBy(state.icons[p]);
-  $("prev" + p).innerHTML = icon.svg;
+  const box = $("prev" + p);
+  if (box.dataset.icon !== icon.id) {
+    box.dataset.icon = icon.id;
+    box.innerHTML = icon.svg;
+  }
   $("iconLabel" + p).textContent = icon.name;
   document.querySelectorAll("#picks" + p + " .pick").forEach((btn) => {
     btn.classList.toggle("on", btn.dataset.icon === icon.id);
   });
 }
 function selectIcon(p, id) {
+  if (state.mode === "online" && p !== mySeat()) return;
   const other = p === 1 ? 2 : 1;
   if (state.icons[other] === id) {
     toast("Pick a different icon for each player");
@@ -1161,6 +1355,10 @@ function selectIcon(p, id) {
   state.icons[p] = id;
   paintPreview(p);
   savePrefs({ icons: state.icons });
+  if (state.mode === "online") {
+    if (onlineHost()) broadcastState();
+    else netSend({ t: "intent", from: myId, kind: "icon", icon: id });
+  }
 }
 function buildPicks() {
   [1, 2].forEach((p) => {
@@ -1197,6 +1395,7 @@ function buildChoices() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "level" + (lv.id === state.level ? " on" : "");
+    b.dataset.level = lv.id;
     b.appendChild(miniBoard(lv.n, lv.need));
     const diff = document.createElement("span");
     diff.className = "diff";
@@ -1207,10 +1406,12 @@ function buildChoices() {
     small.textContent = lv.n + "×" + lv.n + " · connect " + lv.need;
     b.append(diff, name, small);
     b.addEventListener("click", () => {
+      if (state.mode === "online" && state.online.role !== "host") return;
       state.level = lv.id;
       levels.querySelectorAll(".level").forEach((n) => n.classList.toggle("on", n === b));
       paintSummary();
       savePrefs({ level: state.level });
+      if (onlineHost()) broadcastState();
     });
     levels.appendChild(b);
   });
@@ -1220,12 +1421,15 @@ function buildChoices() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "pill" + (m.id === state.match ? " on" : "");
+    b.dataset.match = m.id;
     b.textContent = m.name;
     b.addEventListener("click", () => {
+      if (state.mode === "online" && state.online.role !== "host") return;
       state.match = m.id;
       matches.querySelectorAll(".pill").forEach((n) => n.classList.toggle("on", n === b));
       paintSummary();
       savePrefs({ match: state.match });
+      if (onlineHost()) broadcastState();
     });
     matches.appendChild(b);
   });
@@ -1243,11 +1447,14 @@ function paintFirsts() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "pill" + (state.first === item.id ? " on" : "");
+    b.dataset.first = String(item.id);
     b.textContent = item.label;
     b.addEventListener("click", () => {
+      if (state.mode === "online" && state.online.role !== "host") return;
       state.first = item.id;
       savePrefs({ first: state.first });
       paintFirsts();
+      if (onlineHost()) broadcastState();
     });
     box.appendChild(b);
   });
@@ -1327,11 +1534,18 @@ function startRound(advance) {
   state.turn = state.starter;
   state.board = Array(lv.n * lv.n).fill(0);
   state.locked = false;
+  state.phase = "playing";
+  state.result = null;
+  state.resultShown = false;
+  state.last = null;
   state.winLines = [];
+  clearTimeout(resultTimer);
+  closeVeil();
   $("lines").innerHTML = "";
   renderBoard();
   renderHud(false);
   requestAnimationFrame(fitBoard);
+  if (onlineHost()) broadcastState();
 }
 function renderBoard() {
   const lv = levelBy();
@@ -1352,9 +1566,17 @@ function renderBoard() {
 function renderHud(bump) {
   const lv = levelBy();
   [1, 2].forEach((p) => {
-    $("face" + p).innerHTML = iconBy(state.icons[p]).svg;
+    const face = $("face" + p);
+    const icon = iconBy(state.icons[p]);
+    if (face.dataset.icon !== icon.id) {
+      face.dataset.icon = icon.id;
+      face.innerHTML = icon.svg;
+    }
     $("who" + p).textContent = nameOf(p);
-    $("turn" + p).textContent = state.turn === p && !state.locked ? "Your turn" : "";
+    const mine = state.mode === "online" ? mySeat() : 0;
+    $("turn" + p).textContent = state.turn === p && !state.locked
+      ? (state.mode === "online" && p !== mine ? "Their turn" : "Your turn")
+      : "";
     $("side" + p).classList.toggle("on", state.turn === p && !state.locked);
     $("score" + p).textContent = String(state.wins[p]);
   });
@@ -1366,6 +1588,10 @@ function renderHud(bump) {
   }
   $("frame").classList.toggle("t1", state.turn === 1 && !state.locked);
   $("frame").classList.toggle("t2", state.turn === 2 && !state.locked);
+  document.body.classList.toggle(
+    "my-turn",
+    state.mode === "online" && state.phase === "playing" && !state.locked && state.turn === mySeat()
+  );
   const pips = $("pips");
   pips.innerHTML = "";
   state.history.forEach((h) => {
@@ -1378,8 +1604,22 @@ function renderHud(bump) {
 }
 function place(i, cell) {
   if (state.locked || state.board[i]) return;
+  if (state.mode === "online") {
+    if (state.phase !== "playing" || state.locked) return;
+    if (state.turn !== mySeat()) return;
+    if (state.online.role === "guest") {
+      netSend({ t: "intent", from: myId, kind: "move", i });
+      return;
+    }
+  }
+  applyMove(i, cell);
+  if (onlineHost()) broadcastState();
+}
+function applyMove(i, cell) {
+  if (state.locked || state.board[i]) return;
   const who = state.turn;
   state.board[i] = who;
+  state.last = i;
   cell.classList.add("taken", "p" + who, "pop");
   cell.innerHTML = iconBy(state.icons[who]).svg;
   $("board").querySelectorAll(".cell.last").forEach((el) => el.classList.remove("last"));
@@ -1439,34 +1679,51 @@ function finishWin(who, lines) {
   renderHud(true);
   const target = targetOf();
   const champion = target !== Infinity && state.match !== "one" && state.wins[who] >= target;
+  state.phase = champion ? "matchOver" : "roundOver";
+  state.result = { kind: champion ? "champion" : "win", who };
+  if (onlineHost()) broadcastState();
   const flash = $("flash");
   flash.classList.remove("go");
   void flash.offsetWidth;
   flash.classList.add("go");
   burst(champion ? 150 : 96, who);
   playWin(champion || state.match === "one");
-  setTimeout(() => showResult({ kind: champion ? "champion" : "win", who }), 420);
+  clearTimeout(resultTimer);
+  resultTimer = setTimeout(() => {
+    if (state.phase !== "roundOver" && state.phase !== "matchOver") return;
+    showResult({ kind: champion ? "champion" : "win", who });
+  }, 420);
 }
 function finishDraw() {
   state.locked = true;
   state.history.push(0);
+  state.phase = "roundOver";
+  state.result = { kind: "draw", who: 0 };
   renderHud(false);
+  if (onlineHost()) broadcastState();
   burst(16, 0);
   playDraw();
-  setTimeout(() => showResult({ kind: "draw" }), 280);
+  clearTimeout(resultTimer);
+  resultTimer = setTimeout(() => {
+    if (state.phase !== "roundOver" && state.phase !== "matchOver") return;
+    showResult({ kind: "draw" });
+  }, 280);
 }
 function showResult(opt) {
   const card = $("card");
   card.replaceChildren();
   if (opt.kind === "leave") {
     const h = document.createElement("h2");
-    h.textContent = "Back to lobby?";
+    const online = state.mode === "online";
+    h.textContent = online ? "Leave room?" : "Back to lobby?";
     const p = document.createElement("p");
     p.className = "praise";
-    p.textContent = "This match's score will be cleared. The saved total stays.";
+    p.textContent = online
+      ? "The match will end for both players. Your saved total stays."
+      : "This match's score will be cleared. The saved total stays.";
     const row = actions([
       ["Stay", "ghost", closeVeil],
-      ["Lobby", "primary", toLobby]
+      [online ? "Leave" : "Lobby", "primary", online ? leaveRoom : toLobby]
     ]);
     card.append(h, p, row);
     $("veil").classList.add("show");
@@ -1500,14 +1757,26 @@ function showResult(opt) {
     total.textContent = "Saved total  " + life[1] + " : " + life[2];
     card.appendChild(total);
   }
+  const online = state.mode === "online";
   const done = opt.kind === "champion" || (opt.kind === "win" && state.match === "one");
-  const primary = done
-    ? ["New match", () => { closeVeil(); begin(); }]
-    : ["Next round", () => { closeVeil(); startRound(true); }];
-  if (opt.kind === "draw" && state.match === "one") primary[0] = "Play again";
+  const primaryLabel = opt.kind === "draw" && state.match === "one" ? "Play again" : done ? "New match" : "Next round";
+  const primaryFn = () => {
+    closeVeil();
+    if (!online) {
+      if (done && !(opt.kind === "draw" && state.match === "one")) begin();
+      else startRound(true);
+      return;
+    }
+    if (state.online.role === "host") {
+      if (done && !(opt.kind === "draw" && state.match === "one")) onlineHostStart();
+      else startRound(true);
+    } else {
+      netSend({ t: "intent", from: myId, kind: done && !(opt.kind === "draw" && state.match === "one") ? "new" : "next" });
+    }
+  };
   card.appendChild(actions([
-    ["Lobby", "ghost", toLobby],
-    [primary[0], "primary", primary[1]]
+    [online ? "Leave room" : "Lobby", "ghost", online ? leaveRoom : toLobby],
+    [primaryLabel, "primary", primaryFn]
   ]));
   $("veil").classList.add("show");
 }
@@ -1555,12 +1824,24 @@ function actions(list) {
 function closeVeil() { $("veil").classList.remove("show"); }
 function toLobby() {
   closeVeil();
+  if (state.mode === "online") {
+    leaveRoom();
+    return;
+  }
   state.locked = true;
   document.body.classList.remove("playing");
   paintLifetime();
   paintFirsts();
 }
 function askLeave() {
+  if (state.mode === "online") {
+    if (!state.online.code) {
+      setMode("local");
+      return;
+    }
+    showResult({ kind: "leave" });
+    return;
+  }
   const dirty = state.wins[1] || state.wins[2] || state.board.some(Boolean);
   if (!dirty) { toLobby(); return; }
   showResult({ kind: "leave" });
@@ -1664,6 +1945,476 @@ function migrateEnglish() {
     localStorage.setItem(PREF, JSON.stringify(prefs));
   } catch { /* storage blocked */ }
 }
+const NET_BASE = "https://ntfy.envs.net";
+const NET_WS = "wss://ntfy.envs.net";
+const PEER_TIMEOUT = 65000;
+
+function onlineHost() {
+  return state.mode === "online" && state.online.role === "host" && !!state.online.code;
+}
+function onlineGuest() {
+  return state.mode === "online" && state.online.role === "guest" && !!state.online.code;
+}
+function mySeat() {
+  return state.online.role === "host" ? 1 : 2;
+}
+function peerOnline() {
+  return state.online.peerLast > 0 && Date.now() - state.online.peerLast < PEER_TIMEOUT;
+}
+function netTopic() {
+  return "xo-games-v1-" + state.online.code;
+}
+function makeCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+function loadOnlineName() {
+  try { myName = localStorage.getItem("xo-online-name") || "Player"; } catch { /* ignore */ }
+}
+function saveOnlineName() {
+  try { localStorage.setItem("xo-online-name", myName); } catch { /* ignore */ }
+}
+function netSend(obj) {
+  if (!state.online.code) return;
+  fetch(NET_BASE + "/" + netTopic(), {
+    method: "POST",
+    body: JSON.stringify(obj),
+    cache: "no-store"
+  }).catch(() => {
+    if (state.online.code) toast("Connection lost — check the internet");
+  });
+}
+function netConnect() {
+  if (!("WebSocket" in window) || !state.online.code) return;
+  if (state.online.ws) {
+    state.online.closedByUs = true;
+    try { state.online.ws.close(); } catch { /* ignore */ }
+  }
+  state.online.closedByUs = false;
+  const ws = new WebSocket(NET_WS + "/" + netTopic() + "/ws?since=2m");
+  state.online.ws = ws;
+  ws.onopen = () => {
+    state.online.connected = true;
+    state.online.reconnect = 0;
+    netHello();
+    paintRoom();
+  };
+  ws.onmessage = (e) => {
+    let envelope;
+    try { envelope = JSON.parse(e.data); } catch { return; }
+    if (envelope.event !== "message" || typeof envelope.message !== "string") return;
+    let data;
+    try { data = JSON.parse(envelope.message); } catch { return; }
+    if (!data || data.from === myId) return;
+    netHandle(data);
+  };
+  ws.onerror = () => {};
+  ws.onclose = () => {
+    state.online.connected = false;
+    paintRoom();
+    if (state.online.closedByUs) return;
+    const wait = Math.min(10000, 1000 * Math.pow(2, state.online.reconnect++));
+    setTimeout(() => {
+      if (!state.online.closedByUs && state.online.code) netConnect();
+    }, wait);
+  };
+}
+function netClose() {
+  state.online.closedByUs = true;
+  if (state.online.ws) {
+    try { state.online.ws.close(); } catch { /* ignore */ }
+    state.online.ws = null;
+  }
+  state.online.connected = false;
+}
+function netHello() {
+  netSend({ t: "hello", from: myId, name: myName, role: state.online.role });
+  if (onlineHost()) broadcastState();
+}
+function netHandle(d) {
+  state.online.peerLast = Date.now();
+  if (d.t === "hello" || d.t === "ping") {
+    const prevName = state.online.peerName;
+    if (d.name) state.online.peerName = String(d.name).slice(0, 16);
+    state.online.peerId = d.from || state.online.peerId;
+    if (state.online.role === "host") {
+      state.names[2] = state.online.peerName || "Guest";
+      if (d.t === "hello") broadcastState();
+    } else {
+      state.names[1] = state.online.peerName || "Host";
+    }
+    if (prevName !== state.online.peerName) paintFirsts();
+    paintRoom();
+    return;
+  }
+  if (d.t === "state" && onlineGuest()) {
+    if (d.snap && d.snap.names) state.online.peerName = d.snap.names[1] || state.online.peerName;
+    applySnapshot(d.snap, d.seq);
+    return;
+  }
+  if (d.t === "intent" && onlineHost()) {
+    handleIntent(d);
+    return;
+  }
+  if (d.t === "sync" && onlineHost()) {
+    broadcastState();
+    return;
+  }
+  if (d.t === "leave") {
+    state.online.peerLast = 0;
+    state.online.peerName = "";
+    paintRoom();
+    toast(d.role === "host" ? "The host left the room" : "The other player left");
+  }
+}
+function broadcastState() {
+  if (!onlineHost()) return;
+  state.online.seq += 1;
+  netSend({
+    t: "state",
+    from: myId,
+    seq: state.online.seq,
+    snap: {
+      phase: state.phase,
+      names: { 1: state.names[1], 2: state.names[2] },
+      icons: { 1: state.icons[1], 2: state.icons[2] },
+      level: state.level,
+      match: state.match,
+      round: state.round,
+      wins: { 1: state.wins[1], 2: state.wins[2] },
+      history: state.history.slice(),
+      starter: state.starter,
+      turn: state.turn,
+      board: state.board.slice(),
+      locked: state.locked,
+      last: state.last,
+      winLines: state.winLines.map((l) => l.slice()),
+      result: state.result
+    }
+  });
+}
+function handleIntent(d) {
+  if (d.kind === "move") {
+    if (state.phase !== "playing" || state.locked || state.turn !== 2 || state.board[d.i]) return;
+    const cell = $("board").querySelector('[data-i="' + d.i + '"]');
+    if (!cell) return;
+    applyMove(d.i, cell);
+    broadcastState();
+    return;
+  }
+  if (d.kind === "icon") {
+    if (iconBy(d.icon) && d.icon !== state.icons[1]) state.icons[2] = d.icon;
+    paintPreview(2);
+    broadcastState();
+    return;
+  }
+  if (d.kind === "next") {
+    if (state.phase === "roundOver" || state.phase === "matchOver") startRound(true);
+    return;
+  }
+  if (d.kind === "new") {
+    if (state.phase === "roundOver" || state.phase === "matchOver") onlineHostStart();
+  }
+}
+function applySnapshot(snap, seq) {
+  if (!snap) return;
+  if (seq && seq <= state.online.lastSeq) return;
+  state.online.lastSeq = seq || state.online.lastSeq;
+  if (snap.names) state.names = { 1: snap.names[1] || "Host", 2: snap.names[2] || "Guest" };
+  if (snap.icons) state.icons = { 1: snap.icons[1] || "x", 2: snap.icons[2] || "o" };
+  state.level = LEVELS.some((l) => l.id === snap.level) ? snap.level : state.level;
+  state.match = MATCHES.some((m) => m.id === snap.match) ? snap.match : state.match;
+  state.round = snap.round || 1;
+  state.wins = snap.wins ? { 1: snap.wins[1] || 0, 2: snap.wins[2] || 0 } : state.wins;
+  state.history = snap.history ? snap.history.slice() : state.history;
+  state.starter = snap.starter || 1;
+  state.turn = snap.turn || 1;
+  state.locked = !!snap.locked;
+  state.phase = snap.phase || "lobby";
+  state.last = snap.last == null ? null : snap.last;
+  state.result = snap.result || null;
+  state.winLines = snap.winLines || [];
+  if (snap.names) state.online.peerName = state.names[1];
+  syncChoicesUI();
+  if (state.phase === "lobby") {
+    paintRoom();
+    return;
+  }
+  const sig = JSON.stringify([state.phase, state.turn, snap.board, state.wins, state.history, state.round, state.locked, snap.icons, snap.level, snap.match, state.names]);
+  if (sig === state.online.lastSig) {
+    paintRoom();
+    return;
+  }
+  state.online.lastSig = sig;
+  const prev = state.board.slice();
+  state.board = (snap.board || []).slice();
+  document.body.classList.add("playing");
+  renderBoard();
+  paintBoardFromState(prev);
+  renderHud(false);
+  requestAnimationFrame(fitBoard);
+  if (state.phase === "playing") {
+    clearTimeout(resultTimer);
+    closeVeil();
+    if (prev.filter(Boolean).length < state.board.filter(Boolean).length) playPlace();
+  }
+  if ((state.phase === "roundOver" || state.phase === "matchOver") && state.result && !state.resultShown) {
+    state.resultShown = true;
+    const r = state.result;
+    if (r.kind === "draw") {
+      playDraw();
+      burst(16, 0);
+    } else {
+      playWin(r.kind === "champion");
+      burst(r.kind === "champion" ? 150 : 96, r.who);
+      addLife(r.who);
+    }
+    clearTimeout(resultTimer);
+    resultTimer = setTimeout(() => {
+      if (state.phase !== "roundOver" && state.phase !== "matchOver") return;
+      showResult({ kind: r.kind, who: r.who });
+    }, 350);
+  }
+  paintRoom();
+}
+function paintBoardFromState(prev) {
+  const board = $("board");
+  state.board.forEach((v, i) => {
+    if (!v) return;
+    const cell = board.querySelector('[data-i="' + i + '"]');
+    if (!cell) return;
+    cell.classList.add("taken", "p" + v);
+    if (!prev || prev[i] !== v) cell.classList.add("pop");
+    cell.innerHTML = iconBy(state.icons[v]).svg;
+  });
+  if (state.last != null) {
+    const last = board.querySelector('[data-i="' + state.last + '"]');
+    if (last) last.classList.add("last");
+  }
+  const svg = $("lines");
+  if (state.winLines && state.winLines.length) {
+    state.winLines.flat().forEach((i) => {
+      const c = board.querySelector('[data-i="' + i + '"]');
+      if (c) c.classList.add("win");
+    });
+    requestAnimationFrame(() => drawLines(state.winLines));
+  } else {
+    svg.innerHTML = "";
+  }
+}
+function paintRoom() {
+  if (state.mode !== "online") return;
+  $("onlineSetup").hidden = !!state.online.code;
+  $("onlineRoom").hidden = !state.online.code;
+  document.body.classList.toggle("in-room", !!state.online.code);
+  document.body.classList.toggle("host", state.online.role === "host");
+  document.body.classList.toggle("guest", state.online.role === "guest");
+  if (!state.online.code) {
+    $("roomCodeLabel").textContent = "—";
+    const s = document.querySelector(".start");
+    s.disabled = false;
+    s.textContent = "Start game";
+    return;
+  }
+  $("roomCodeLabel").textContent = state.online.code;
+  const on = peerOnline();
+  const note = $("roomNote");
+  const dot = document.createElement("i");
+  dot.className = "dot" + (on ? " on" : "");
+  note.replaceChildren(dot);
+  const peer = state.online.peerName || (state.online.role === "host" ? "the other player" : "the host");
+  note.append(document.createTextNode(
+    on ? peer + " is online" : (state.online.connected ? "Waiting for " + peer + "…" : "Connecting…")
+  ));
+  const s = document.querySelector(".start");
+  if (state.online.role === "host") {
+    s.textContent = on ? "Start game" : "Waiting for player…";
+    s.disabled = !on;
+  } else {
+    s.textContent = "Waiting for host…";
+    s.disabled = true;
+  }
+  $("name1").value = state.names[1] || "";
+  $("name2").value = state.names[2] || "";
+  $("name1").disabled = true;
+  $("name2").disabled = true;
+  paintPreview(1);
+  paintPreview(2);
+}
+function syncChoicesUI() {
+  document.querySelectorAll("#levels .level").forEach((n) => n.classList.toggle("on", n.dataset.level === state.level));
+  document.querySelectorAll("#matches .pill").forEach((n) => n.classList.toggle("on", n.dataset.match === state.match));
+  document.querySelectorAll("#firsts .pill").forEach((n) => n.classList.toggle("on", Number(n.dataset.first) === state.first));
+  paintSummary();
+  paintPreview(1);
+  paintPreview(2);
+  paintRoom();
+}
+function backupLocal() {
+  if (localBackup) return;
+  localBackup = {
+    names: { 1: $("name1").value, 2: $("name2").value },
+    icons: { 1: state.icons[1], 2: state.icons[2] },
+    level: state.level,
+    match: state.match,
+    first: state.first
+  };
+}
+function restoreLocal() {
+  if (!localBackup) return;
+  $("name1").value = localBackup.names[1];
+  $("name2").value = localBackup.names[2];
+  $("name1").disabled = false;
+  $("name2").disabled = false;
+  state.icons = { 1: localBackup.icons[1], 2: localBackup.icons[2] };
+  state.level = localBackup.level;
+  state.match = localBackup.match;
+  state.first = localBackup.first;
+  localBackup = null;
+  syncChoicesUI();
+  paintFirsts();
+}
+function setMode(mode) {
+  if (mode === state.mode) return;
+  if (state.mode === "online") leaveRoom();
+  state.mode = mode;
+  document.body.classList.toggle("online", mode === "online");
+  document.querySelectorAll("#modes button").forEach((b) => b.classList.toggle("on", b.dataset.mode === mode));
+  if (mode === "online") {
+    $("onlineName").value = myName;
+    paintRoom();
+  } else {
+    document.body.classList.remove("in-room", "host", "guest");
+    restoreLocal();
+    paintLifetime();
+    paintFirsts();
+    paintRoom();
+  }
+}
+function createRoom() {
+  backupLocal();
+  myName = ($("onlineName").value.trim() || "Player").slice(0, 16);
+  saveOnlineName();
+  netClose();
+  state.mode = "online";
+  state.online.role = "host";
+  state.online.code = makeCode();
+  state.online.peerName = "";
+  state.online.peerId = "";
+  state.online.peerLast = 0;
+  state.online.seq = 0;
+  state.online.lastSeq = 0;
+  state.online.lastSig = "";
+  state.names = { 1: myName, 2: "Guest" };
+  state.icons = { 1: "x", 2: "o" };
+  state.phase = "lobby";
+  state.result = null;
+  state.resultShown = false;
+  document.body.classList.add("online", "in-room", "host");
+  document.body.classList.remove("guest");
+  document.querySelectorAll("#modes button").forEach((b) => b.classList.toggle("on", b.dataset.mode === "online"));
+  unlockAudio();
+  goFull();
+  paintRoom();
+  paintFirsts();
+  netConnect();
+  toast("Room created — send the code to the other player");
+}
+function joinRoom() {
+  const code = ($("roomCode").value || "").trim().toUpperCase();
+  if (!/^[A-Z0-9]{6}$/.test(code)) {
+    toast("Enter the 6-character room code");
+    return;
+  }
+  backupLocal();
+  myName = ($("onlineName").value.trim() || "Player").slice(0, 16);
+  saveOnlineName();
+  netClose();
+  state.mode = "online";
+  state.online.role = "guest";
+  state.online.code = code;
+  state.online.peerName = "Host";
+  state.online.peerId = "";
+  state.online.peerLast = 0;
+  state.online.lastSeq = 0;
+  state.online.lastSig = "";
+  state.names = { 1: "Host", 2: myName };
+  state.phase = "lobby";
+  state.result = null;
+  state.resultShown = false;
+  document.body.classList.add("online", "in-room", "guest");
+  document.body.classList.remove("host");
+  document.querySelectorAll("#modes button").forEach((b) => b.classList.toggle("on", b.dataset.mode === "online"));
+  unlockAudio();
+  goFull();
+  paintRoom();
+  paintFirsts();
+  netConnect();
+  setTimeout(() => {
+    if (state.online.role === "guest" && !peerOnline()) {
+      $("roomNote").textContent = "No host is responding. Check the code and try again.";
+    }
+  }, 10000);
+}
+function leaveRoom() {
+  netSend({ t: "leave", from: myId, role: state.online.role });
+  netClose();
+  state.online.role = null;
+  state.online.code = "";
+  state.online.peerName = "";
+  state.online.peerId = "";
+  state.online.peerLast = 0;
+  state.online.seq = 0;
+  state.online.lastSeq = 0;
+  state.online.lastSig = "";
+  state.phase = "lobby";
+  state.result = null;
+  state.resultShown = false;
+  clearTimeout(resultTimer);
+  closeVeil();
+  document.body.classList.remove("playing", "in-room", "host", "guest");
+  $("onlineSetup").hidden = false;
+  $("onlineRoom").hidden = true;
+  $("roomCode").value = "";
+  const s = document.querySelector(".start");
+  s.disabled = false;
+  s.textContent = "Start game";
+  restoreLocal();
+  paintRoom();
+  paintFirsts();
+}
+function onlineHostStart() {
+  if (!onlineHost()) return;
+  if (!peerOnline()) {
+    toast("The other player is not online");
+    return;
+  }
+  state.names = { 1: myName, 2: state.online.peerName || "Guest" };
+  state.wins = { 1: 0, 2: 0 };
+  state.round = 1;
+  state.history = [];
+  state.starter = state.first === 0 ? (Math.random() < 0.5 ? 1 : 2) : state.first;
+  state.phase = "playing";
+  state.result = null;
+  state.resultShown = false;
+  state.last = null;
+  document.body.classList.add("playing");
+  unlockAudio();
+  goFull();
+  startRound(false);
+}
+function copyInvite() {
+  const url = location.origin + location.pathname + "?room=" + state.online.code;
+  const done = () => toast("Invite link copied");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done, () => toast(url));
+  } else {
+    toast(url);
+  }
+}
+
 function boot() {
   migrateEnglish();
   const prefs = loadPrefs();
@@ -1689,8 +2440,30 @@ function boot() {
   $("lobby").addEventListener("submit", (e) => {
     e.preventDefault();
     unlockAudio();
+    if (state.mode === "online") {
+      if (onlineHost() && peerOnline()) onlineHostStart();
+      return;
+    }
     goFull();
     begin();
+  });
+  $("modes").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-mode]");
+    if (b) setMode(b.dataset.mode);
+  });
+  $("createRoom").addEventListener("click", createRoom);
+  $("joinRoom").addEventListener("click", joinRoom);
+  $("copyLink").addEventListener("click", copyInvite);
+  $("leaveRoom").addEventListener("click", () => leaveRoom());
+  $("onlineName").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); createRoom(); }
+  });
+  $("roomCode").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); joinRoom(); }
+  });
+  $("roomCode").addEventListener("input", () => {
+    const el = $("roomCode");
+    el.value = el.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
   });
   $("soundBtn").addEventListener("click", () => {
     unlockAudio();
@@ -1720,6 +2493,29 @@ function boot() {
   }
   if (isIOS) document.body.classList.add("ios");
   if (isStandalone) document.body.classList.add("standalone", "is-fs");
+  window.addEventListener("pagehide", () => {
+    if (state.mode === "online" && state.online.code && navigator.sendBeacon) {
+      try {
+        navigator.sendBeacon(NET_BASE + "/" + netTopic(), JSON.stringify({ t: "leave", from: myId, role: state.online.role }));
+      } catch { /* ignore */ }
+    }
+  });
+  loadOnlineName();
+  $("onlineName").value = myName;
+  const urlRoom = ((new URLSearchParams(location.search).get("room")) || "").toUpperCase();
+  if (urlRoom) {
+    setMode("online");
+    $("roomCode").value = urlRoom.replace(/[^A-Z0-9]/g, "").slice(0, 6);
+    setTimeout(() => $("onlineName").focus(), 60);
+  }
+  setInterval(() => {
+    if (state.mode !== "online" || !state.online.code) return;
+    if (state.online.role === "host" && state.online.connected) broadcastState();
+    else if (state.online.role === "guest" && state.online.connected) {
+      netSend({ t: "ping", from: myId, name: myName, role: "guest" });
+    }
+    paintRoom();
+  }, 20000);
   syncFs();
 }
 boot();
