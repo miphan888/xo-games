@@ -32,7 +32,10 @@
     --serif: Fraunces, "Palatino Linotype", Palatino, Georgia, serif;
     --sans: Outfit, "Segoe UI", sans-serif;
   }
-  * { box-sizing: border-box; }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
   html, body {
     margin: 0;
     height: 100%;
@@ -786,11 +789,16 @@
     .start { font-size: 18px; padding: 10px 34px; }
     .ios-hint, .lifetime { font-size: 10px; min-height: 12px; }
   }
-  @media (max-width: 860px) {
+  @media (max-width: 720px) {
     .seats { flex-direction: column; align-items: center; }
     .seat { width: min(440px, 100%); }
     .vs { transform: none; }
     .who { font-size: 16px; }
+  }
+  @media (hover: none) {
+    .cell:hover:not(.taken) { filter: none; }
+    .pick:hover { transform: none; }
+    .start:hover { transform: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
