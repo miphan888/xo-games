@@ -1712,6 +1712,20 @@ function finishDraw() {
 function showResult(opt) {
   const card = $("card");
   card.replaceChildren();
+  if (opt.kind === "peerLeft") {
+    const h = document.createElement("h2");
+    h.textContent = "Player left";
+    const p = document.createElement("p");
+    p.className = "praise";
+    p.textContent = "They can rejoin with the same room code. Your game is saved here.";
+    const row = actions([
+      ["Stay", "ghost", closeVeil],
+      ["Leave room", "primary", leaveRoom]
+    ]);
+    card.append(h, p, row);
+    $("veil").classList.add("show");
+    return;
+  }
   if (opt.kind === "leave") {
     const h = document.createElement("h2");
     const online = state.mode === "online";
@@ -2036,6 +2050,7 @@ function netHello() {
 function netHandle(d) {
   state.online.peerLast = Date.now();
   if (d.t === "hello" || d.t === "ping") {
+    if (d.t === "hello" && state.phase === "playing") closeVeil();
     const prevName = state.online.peerName;
     if (d.name) state.online.peerName = String(d.name).slice(0, 16);
     state.online.peerId = d.from || state.online.peerId;
@@ -2067,6 +2082,7 @@ function netHandle(d) {
     state.online.peerName = "";
     paintRoom();
     toast(d.role === "host" ? "The host left the room" : "The other player left");
+    if (state.online.code && state.phase !== "lobby") showResult({ kind: "peerLeft" });
   }
 }
 function broadcastState() {
