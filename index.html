@@ -1,9 +1,15 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="XO Games">
+<meta name="theme-color" content="#140e22">
+<meta name="description" content="XO Games — a two-player tic-tac-toe game with five levels, premium icons, sound and score.">
 <title>XO Games</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f6efe6'/%3E%3Cpath d='M18 18 L46 46 M46 18 L18 46' stroke='%23d4537e' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,11 +36,21 @@
   html, body {
     margin: 0;
     height: 100%;
+    height: 100dvh;
     overflow: hidden;
+    overscroll-behavior: none;
     background: var(--silk);
     color: var(--ink);
     font-family: var(--sans);
     font-weight: 360;
+    -webkit-text-size-adjust: 100%;
+  }
+  body, button, .cell { touch-action: manipulation; }
+  .app {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
   }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
@@ -705,6 +721,27 @@
       0 0 0 11px rgba(62, 207, 178, .4),
       0 24px 50px rgba(8, 4, 16, .35);
   }
+  .ios-hint {
+    display: none;
+    margin: 0;
+    max-width: 460px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+    text-align: center;
+  }
+  body.ios:not(.standalone) .ios-hint { display: block; }
+  body.standalone::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-top, 0px);
+    background: #140e22;
+    z-index: 60;
+    pointer-events: none;
+  }
   .fs-hint {
     display: none;
     position: fixed;
@@ -745,8 +782,8 @@
   <header>
     <div class="brand">XO Games</div>
     <div class="tools">
-      <button class="text-btn" id="endBtn" type="button">Kết thúc</button>
-      <button class="icon-btn" id="soundBtn" type="button" aria-label="Âm thanh" aria-pressed="true">
+      <button class="text-btn" id="endBtn" type="button">End</button>
+      <button class="icon-btn" id="soundBtn" type="button" aria-label="Sound" aria-pressed="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 10v4h3l4 3V7L7 10H4z"/>
           <path class="wave" d="M16 9.5a3.5 3.5 0 0 1 0 5"/>
@@ -754,8 +791,8 @@
           <path class="slash" d="M5 5l14 14" style="display:none"/>
         </svg>
       </button>
-      <button class="fs-hint" id="fsHint" type="button">Chơi toàn màn hình</button>
-      <button class="icon-btn" id="fullBtn" type="button" aria-label="Tràn màn hình">
+      <button class="fs-hint" id="fsHint" type="button">Play fullscreen</button>
+      <button class="icon-btn" id="fullBtn" type="button" aria-label="Fullscreen">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
           <path d="M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4"/>
         </svg>
@@ -765,43 +802,44 @@
   <div class="stage">
     <form id="lobby">
       <div class="hero">
-        <p class="eyebrow">X O cho hai người</p>
+        <p class="eyebrow">Two-player X O</p>
         <h1>XO Games</h1>
-        <p class="tag">Chọn tên, chọn icon — hoặc giữ X và O — rồi chơi.</p>
+        <p class="tag">Pick names, pick icons — or keep X and O — then play.</p>
       </div>
       <div class="seats">
         <section class="seat s1" id="seat1">
           <div class="preview" id="prev1"></div>
-          <p class="icon-name" id="iconLabel1">Chữ X</p>
-          <input class="name" id="name1" maxlength="16" autocomplete="nickname" spellcheck="false" value="Bố" aria-label="Tên người chơi 1">
-          <p class="pick-cap">Icon · chấm vàng là mặc định</p>
+          <p class="icon-name" id="iconLabel1">Letter X</p>
+          <input class="name" id="name1" maxlength="16" autocomplete="nickname" spellcheck="false" value="Dad" aria-label="Player 1 name">
+          <p class="pick-cap">Icon · gold dot = default</p>
           <div class="picks" id="picks1"></div>
         </section>
-        <div class="vs">và</div>
+        <div class="vs">and</div>
         <section class="seat s2" id="seat2">
           <div class="preview" id="prev2"></div>
-          <p class="icon-name" id="iconLabel2">Ngọc O</p>
-          <input class="name" id="name2" maxlength="16" autocomplete="nickname" spellcheck="false" value="Con" aria-label="Tên người chơi 2">
-          <p class="pick-cap">Icon · chấm vàng là mặc định</p>
+          <p class="icon-name" id="iconLabel2">Pearl O</p>
+          <input class="name" id="name2" maxlength="16" autocomplete="nickname" spellcheck="false" value="Kid" aria-label="Player 2 name">
+          <p class="pick-cap">Icon · gold dot = default</p>
           <div class="picks" id="picks2"></div>
         </section>
       </div>
       <div class="group">
-        <div class="group-label">Cấp độ</div>
+        <div class="group-label">Level</div>
         <div class="levels" id="levels"></div>
       </div>
       <div class="controls">
         <div class="group">
-          <div class="group-label">Trận đấu</div>
+          <div class="group-label">Match</div>
           <div class="pills" id="matches"></div>
         </div>
         <div class="group">
-          <div class="group-label">Ai đi trước</div>
+          <div class="group-label">First move</div>
           <div class="pills" id="firsts"></div>
         </div>
       </div>
       <p class="summary" id="summary"></p>
-      <button class="start" type="submit">Bắt đầu chơi</button>
+      <button class="start" type="submit">Start game</button>
+      <p class="ios-hint" id="iosHint">On iPad: tap Share, then Add to Home Screen, to play without browser bars.</p>
       <p class="lifetime" id="lifetime"></p>
     </form>
 
@@ -815,7 +853,7 @@
           </div>
         </div>
         <div class="ratio-live">
-          <div class="cap">Tỷ số</div>
+          <div class="cap">Score</div>
           <div class="nums" id="liveNums">
             <b class="n1" id="score1">0</b>
             <span class="colon">:</span>
@@ -845,31 +883,31 @@
 <div class="toast" id="toast" role="status"></div>
 <script>
 const ICONS = [
-  { id: "x", name: "Chữ X", classic: true, svg: `<svg class="glyph x" viewBox="0 0 64 64" aria-hidden="true"><path d="M16 16 L48 48" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M48 16 L16 48" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="32" r="3.4" fill="currentColor"/></svg>` },
-  { id: "o", name: "Ngọc O", classic: true, svg: `<svg class="glyph o" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="18" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="32" cy="32" r="7" fill="currentColor" opacity=".28"/><circle class="shine" cx="25.5" cy="25.5" r="2.4" fill="currentColor"/></svg>` },
-  { id: "star", name: "Ngôi sao", svg: `<svg class="glyph star" viewBox="0 0 64 64" aria-hidden="true"><polygon fill="currentColor" points="32,8 37.9,23.9 54.8,24.6 41.5,35.1 46.1,51.4 32,42 17.9,51.4 22.5,35.1 9.2,24.6 26.1,23.9"/></svg>` },
-  { id: "moon", name: "Mặt trăng", svg: `<svg class="glyph moon" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M44 10c-2 3-3 6-2.2 9.2 1.4 6.6 7.2 11.4 14 12.2-3.2 8.6-11.6 14.6-21 14.6-12.2 0-22-9.4-22-21.6C12.8 13.2 22 4.6 33.2 4.2 37 4 41 6.2 44 10z"/></svg>` },
-  { id: "heart", name: "Trái tim", svg: `<svg class="glyph heart" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M32 54C16 42 8 32 12 22c3.2-7.2 12-8.4 20 1 8-9.4 16.8-8.2 20-1 4 10-4 20-20 32z"/></svg>` },
-  { id: "crown", name: "Vương miện", svg: `<svg class="glyph crown" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M8 46 L14 24 L24 34 L32 12 L40 34 L50 24 L56 46 Z"/><rect x="10" y="46" width="44" height="7" rx="2" fill="currentColor"/><circle class="shine" cx="32" cy="12" r="2.6" fill="currentColor"/><circle cx="14" cy="24" r="2.2" fill="currentColor"/><circle cx="50" cy="24" r="2.2" fill="currentColor"/></svg>` },
-  { id: "flower", name: "Đóa hoa", svg: `<svg class="glyph flower" viewBox="0 0 64 64" aria-hidden="true"><g fill="currentColor"><circle cx="32" cy="17" r="8" opacity=".92"/><circle cx="45" cy="24.5" r="8" opacity=".84"/><circle cx="45" cy="39.5" r="8" opacity=".76"/><circle cx="32" cy="47" r="8" opacity=".84"/><circle cx="19" cy="39.5" r="8" opacity=".76"/><circle cx="19" cy="24.5" r="8" opacity=".9"/><circle cx="32" cy="32" r="7"/></g><circle cx="32" cy="32" r="3.2" fill="#f6efe6"/></svg>` },
-  { id: "butterfly", name: "Cánh bướm", svg: `<svg class="glyph butterfly" viewBox="0 0 64 64" aria-hidden="true"><ellipse class="wing-l" cx="22" cy="27" rx="12" ry="8" fill="currentColor"/><ellipse class="wing-l" cx="23" cy="40" rx="9" ry="6" fill="currentColor" opacity=".72"/><ellipse class="wing-r" cx="42" cy="27" rx="12" ry="8" fill="currentColor"/><ellipse class="wing-r" cx="41" cy="40" rx="9" ry="6" fill="currentColor" opacity=".72"/><rect x="30.2" y="22" width="3.6" height="22" rx="1.8" fill="currentColor"/><circle cx="32" cy="20" r="3" fill="currentColor"/></svg>` },
-  { id: "sun", name: "Mặt trời", svg: `<svg class="glyph sun" viewBox="0 0 64 64" aria-hidden="true"><g class="rays" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="32" y1="5" x2="32" y2="14"/><line x1="32" y1="50" x2="32" y2="59"/><line x1="5" y1="32" x2="14" y2="32"/><line x1="50" y1="32" x2="59" y2="32"/><line x1="13" y1="13" x2="19" y2="19"/><line x1="45" y1="45" x2="51" y2="51"/><line x1="51" y1="13" x2="45" y2="19"/><line x1="19" y1="45" x2="13" y2="51"/></g><circle cx="32" cy="32" r="11" fill="currentColor"/></svg>` },
-  { id: "gem", name: "Kim cương", svg: `<svg class="glyph gem" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,6 54,26 32,58 10,26" fill="currentColor" opacity=".9"/><polygon points="32,6 54,26 32,28 10,26" fill="currentColor" opacity=".45"/><polygon class="shine" points="32,28 54,26 32,58" fill="currentColor" opacity=".7"/></svg>` }
+  { id: "x", name: "Letter X", classic: true, svg: `<svg class="glyph x" viewBox="0 0 64 64" aria-hidden="true"><path d="M16 16 L48 48" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M48 16 L16 48" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="32" r="3.4" fill="currentColor"/></svg>` },
+  { id: "o", name: "Pearl O", classic: true, svg: `<svg class="glyph o" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="18" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="32" cy="32" r="7" fill="currentColor" opacity=".28"/><circle class="shine" cx="25.5" cy="25.5" r="2.4" fill="currentColor"/></svg>` },
+  { id: "star", name: "Star", svg: `<svg class="glyph star" viewBox="0 0 64 64" aria-hidden="true"><polygon fill="currentColor" points="32,8 37.9,23.9 54.8,24.6 41.5,35.1 46.1,51.4 32,42 17.9,51.4 22.5,35.1 9.2,24.6 26.1,23.9"/></svg>` },
+  { id: "moon", name: "Moon", svg: `<svg class="glyph moon" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M44 10c-2 3-3 6-2.2 9.2 1.4 6.6 7.2 11.4 14 12.2-3.2 8.6-11.6 14.6-21 14.6-12.2 0-22-9.4-22-21.6C12.8 13.2 22 4.6 33.2 4.2 37 4 41 6.2 44 10z"/></svg>` },
+  { id: "heart", name: "Heart", svg: `<svg class="glyph heart" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M32 54C16 42 8 32 12 22c3.2-7.2 12-8.4 20 1 8-9.4 16.8-8.2 20-1 4 10-4 20-20 32z"/></svg>` },
+  { id: "crown", name: "Crown", svg: `<svg class="glyph crown" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M8 46 L14 24 L24 34 L32 12 L40 34 L50 24 L56 46 Z"/><rect x="10" y="46" width="44" height="7" rx="2" fill="currentColor"/><circle class="shine" cx="32" cy="12" r="2.6" fill="currentColor"/><circle cx="14" cy="24" r="2.2" fill="currentColor"/><circle cx="50" cy="24" r="2.2" fill="currentColor"/></svg>` },
+  { id: "flower", name: "Flower", svg: `<svg class="glyph flower" viewBox="0 0 64 64" aria-hidden="true"><g fill="currentColor"><circle cx="32" cy="17" r="8" opacity=".92"/><circle cx="45" cy="24.5" r="8" opacity=".84"/><circle cx="45" cy="39.5" r="8" opacity=".76"/><circle cx="32" cy="47" r="8" opacity=".84"/><circle cx="19" cy="39.5" r="8" opacity=".76"/><circle cx="19" cy="24.5" r="8" opacity=".9"/><circle cx="32" cy="32" r="7"/></g><circle cx="32" cy="32" r="3.2" fill="#f6efe6"/></svg>` },
+  { id: "butterfly", name: "Butterfly", svg: `<svg class="glyph butterfly" viewBox="0 0 64 64" aria-hidden="true"><ellipse class="wing-l" cx="22" cy="27" rx="12" ry="8" fill="currentColor"/><ellipse class="wing-l" cx="23" cy="40" rx="9" ry="6" fill="currentColor" opacity=".72"/><ellipse class="wing-r" cx="42" cy="27" rx="12" ry="8" fill="currentColor"/><ellipse class="wing-r" cx="41" cy="40" rx="9" ry="6" fill="currentColor" opacity=".72"/><rect x="30.2" y="22" width="3.6" height="22" rx="1.8" fill="currentColor"/><circle cx="32" cy="20" r="3" fill="currentColor"/></svg>` },
+  { id: "sun", name: "Sun", svg: `<svg class="glyph sun" viewBox="0 0 64 64" aria-hidden="true"><g class="rays" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="32" y1="5" x2="32" y2="14"/><line x1="32" y1="50" x2="32" y2="59"/><line x1="5" y1="32" x2="14" y2="32"/><line x1="50" y1="32" x2="59" y2="32"/><line x1="13" y1="13" x2="19" y2="19"/><line x1="45" y1="45" x2="51" y2="51"/><line x1="51" y1="13" x2="45" y2="19"/><line x1="19" y1="45" x2="13" y2="51"/></g><circle cx="32" cy="32" r="11" fill="currentColor"/></svg>` },
+  { id: "gem", name: "Gem", svg: `<svg class="glyph gem" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,6 54,26 32,58 10,26" fill="currentColor" opacity=".9"/><polygon points="32,6 54,26 32,28 10,26" fill="currentColor" opacity=".45"/><polygon class="shine" points="32,28 54,26 32,58" fill="currentColor" opacity=".7"/></svg>` }
 ];
 const LEVELS = [
-  { id: "star", name: "Ngôi sao", diff: "Dễ", n: 3, need: 3, note: "bàn cổ điển" },
-  { id: "garden", name: "Vườn hồng", diff: "Dễ", n: 4, need: 3, note: "rộng, nối 3" },
-  { id: "castle", name: "Lâu đài", diff: "Vừa", n: 4, need: 4, note: "nối đủ 4" },
-  { id: "galaxy", name: "Ngân hà", diff: "Khó", n: 5, need: 4, note: "bàn lớn" },
-  { id: "crown", name: "Vương miện", diff: "Rất khó", n: 5, need: 5, note: "nối cả hàng" }
+  { id: "star", name: "Star", diff: "Easy", n: 3, need: 3, note: "classic board" },
+  { id: "garden", name: "Rose Garden", diff: "Easy", n: 4, need: 3, note: "wide, 3 in a row" },
+  { id: "castle", name: "Castle", diff: "Medium", n: 4, need: 4, note: "4 in a row" },
+  { id: "galaxy", name: "Galaxy", diff: "Hard", n: 5, need: 4, note: "big board" },
+  { id: "crown", name: "Crown", diff: "Expert", n: 5, need: 5, note: "5 in a row" }
 ];
 const MATCHES = [
-  { id: "one", name: "Một ván", note: "một lần thắng là xong" },
-  { id: "bo3", name: "Hạng 3", note: "ai thắng 2 ván trước" },
-  { id: "bo5", name: "Hạng 5", note: "ai thắng 3 ván trước" },
-  { id: "free", name: "Tự do", note: "chơi đến khi muốn dừng" }
+  { id: "one", name: "Single game", note: "one win and it's done" },
+  { id: "bo3", name: "Best of 3", note: "first to 2 wins" },
+  { id: "bo5", name: "Best of 5", note: "first to 3 wins" },
+  { id: "free", name: "Free play", note: "play until you stop" }
 ];
-const PRAISE = ["Hay lắm", "Đẹp mắt", "Rất khéo", "Ấn tượng"];
+const PRAISE = ["Nice one", "Beautiful", "Clever", "Impressive"];
 const PREF = "anh-sao-xo-v1";
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -899,7 +937,7 @@ function levelBy() { return LEVELS.find((l) => l.id === state.level); }
 function matchBy() { return MATCHES.find((m) => m.id === state.match); }
 function nameOf(p) {
   const raw = document.getElementById("name" + p).value.trim();
-  return (raw || (p === 1 ? "Bố" : "Con")).slice(0, 16);
+  return (raw || (p === 1 ? "Dad" : "Kid")).slice(0, 16);
 }
 function pairKey() { return (nameOf(1) + "|" + nameOf(2)).toLocaleLowerCase("vi"); }
 function $(id) { return document.getElementById(id); }
@@ -995,16 +1033,35 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
 }
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isStandalone = window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches;
+function isFs() {
+  return !!(document.fullscreenElement || document.webkitFullscreenElement) || isStandalone;
+}
+function iosHint() {
+  toast("On iPad, tap Share then Add to Home Screen to play fullscreen");
+}
 function goFull() {
-  if (document.fullscreenElement) return;
+  if (isFs()) return;
   const el = document.documentElement;
   const req = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (!req) return;
-  const done = req.call(el, { navigationUI: "hide" });
+  if (!req) {
+    if (isIOS) iosHint();
+    return;
+  }
+  let done;
+  try { done = req.call(el, { navigationUI: "hide" }); }
+  catch { done = req.call(el); }
+  if (done && done.catch) done.catch(() => { if (isIOS) iosHint(); });
+}
+function exitFull() {
+  const ex = document.exitFullscreen || document.webkitExitFullscreen;
+  if (!ex) return;
+  const done = ex.call(document);
   if (done && done.catch) done.catch(() => {});
 }
 function syncFs() {
-  document.body.classList.toggle("is-fs", !!document.fullscreenElement);
+  document.body.classList.toggle("is-fs", isFs());
   if (document.body.classList.contains("playing")) requestAnimationFrame(fitBoard);
 }
 function placeLines() {
@@ -1060,7 +1117,7 @@ function paintPreview(p) {
 function selectIcon(p, id) {
   const other = p === 1 ? 2 : 1;
   if (state.icons[other] === id) {
-    toast("Hai người chọn hai icon khác nhau nhé");
+    toast("Pick a different icon for each player");
     $("seat" + p).classList.remove("shake");
     void $("seat" + p).offsetWidth;
     $("seat" + p).classList.add("shake");
@@ -1079,7 +1136,7 @@ function buildPicks() {
       b.type = "button";
       b.className = "pick" + (icon.classic ? " classic" : "");
       b.dataset.icon = icon.id;
-      b.title = icon.name + (icon.classic ? " · mặc định" : "");
+      b.title = icon.name + (icon.classic ? " · default" : "");
       b.innerHTML = icon.svg;
       b.addEventListener("click", () => selectIcon(p, icon.id));
       box.appendChild(b);
@@ -1112,7 +1169,7 @@ function buildChoices() {
     const name = document.createElement("b");
     name.textContent = lv.name;
     const small = document.createElement("small");
-    small.textContent = lv.n + "×" + lv.n + " · nối " + lv.need;
+    small.textContent = lv.n + "×" + lv.n + " · connect " + lv.need;
     b.append(diff, name, small);
     b.addEventListener("click", () => {
       state.level = lv.id;
@@ -1143,7 +1200,7 @@ function paintFirsts() {
   const box = $("firsts");
   const items = [
     { id: 1, label: nameOf(1) },
-    { id: 0, label: "Ngẫu nhiên" },
+    { id: 0, label: "Random" },
     { id: 2, label: nameOf(2) }
   ];
   box.innerHTML = "";
@@ -1163,7 +1220,7 @@ function paintFirsts() {
 function paintSummary() {
   const lv = levelBy();
   const m = matchBy();
-  $("summary").textContent = lv.name + " · bàn " + lv.n + "×" + lv.n + " · nối " + lv.need + " · " + m.note;
+  $("summary").textContent = lv.name + " · " + lv.n + "×" + lv.n + " · connect " + lv.need + " · " + m.note;
 }
 function paintLifetime() {
   const life = lifeOf();
@@ -1171,10 +1228,10 @@ function paintLifetime() {
   const total = life[1] + life[2];
   el.replaceChildren();
   if (!total) return;
-  el.append(document.createTextNode("Tổng đã lưu · " + nameOf(1) + " " + life[1] + " — " + life[2] + " " + nameOf(2)));
+  el.append(document.createTextNode("Saved total · " + nameOf(1) + " " + life[1] + " — " + life[2] + " " + nameOf(2)));
   const b = document.createElement("button");
   b.type = "button";
-  b.textContent = "Xóa tổng";
+  b.textContent = "Clear";
   b.addEventListener("click", clearLife);
   el.appendChild(b);
 }
@@ -1209,7 +1266,7 @@ function linesThrough(board, n, need, index) {
 }
 function begin() {
   if (state.icons[1] === state.icons[2]) {
-    toast("Hai người chọn hai icon khác nhau nhé");
+    toast("Pick a different icon for each player");
     return;
   }
   state.wins = { 1: 0, 2: 0 };
@@ -1252,7 +1309,7 @@ function renderBoard() {
     cell.type = "button";
     cell.className = "cell";
     cell.dataset.i = String(i);
-    cell.setAttribute("aria-label", "Ô " + (i + 1));
+    cell.setAttribute("aria-label", "Cell " + (i + 1));
     cell.addEventListener("click", () => place(i, cell));
     board.appendChild(cell);
   }
@@ -1262,7 +1319,7 @@ function renderHud(bump) {
   [1, 2].forEach((p) => {
     $("face" + p).innerHTML = iconBy(state.icons[p]).svg;
     $("who" + p).textContent = nameOf(p);
-    $("turn" + p).textContent = state.turn === p && !state.locked ? "Đến lượt" : "";
+    $("turn" + p).textContent = state.turn === p && !state.locked ? "Your turn" : "";
     $("side" + p).classList.toggle("on", state.turn === p && !state.locked);
     $("score" + p).textContent = String(state.wins[p]);
   });
@@ -1282,7 +1339,7 @@ function renderHud(bump) {
     pips.appendChild(i);
   });
   const opener = nameOf(state.starter);
-  $("caption").textContent = "Ván " + state.round + " · " + opener + " mở ván · " + lv.name + " · nối " + lv.need;
+  $("caption").textContent = "Round " + state.round + " · " + opener + " starts · " + lv.name + " · connect " + lv.need;
 }
 function place(i, cell) {
   if (state.locked || state.board[i]) return;
@@ -1368,13 +1425,13 @@ function showResult(opt) {
   card.replaceChildren();
   if (opt.kind === "leave") {
     const h = document.createElement("h2");
-    h.textContent = "Về sảnh?";
+    h.textContent = "Back to lobby?";
     const p = document.createElement("p");
     p.className = "praise";
-    p.textContent = "Tỷ số trận này sẽ được xóa. Tổng đã lưu vẫn giữ.";
+    p.textContent = "This match's score will be cleared. The saved total stays.";
     const row = actions([
-      ["Ở lại", "ghost", closeVeil],
-      ["Về sảnh", "primary", toLobby]
+      ["Stay", "ghost", closeVeil],
+      ["Lobby", "primary", toLobby]
     ]);
     card.append(h, p, row);
     $("veil").classList.add("show");
@@ -1384,7 +1441,7 @@ function showResult(opt) {
   if (opt.kind === "champion") {
     const ribbon = document.createElement("div");
     ribbon.className = "ribbon";
-    ribbon.textContent = "Vô địch";
+    ribbon.textContent = "Champion";
     card.appendChild(ribbon);
   }
   if (opt.kind !== "draw") {
@@ -1394,27 +1451,27 @@ function showResult(opt) {
     card.appendChild(face);
   }
   const h = document.createElement("h2");
-  h.textContent = opt.kind === "draw" ? "Hòa nhau" : (opt.kind === "champion" ? nameOf(winner) : nameOf(winner) + " thắng");
+  h.textContent = opt.kind === "draw" ? "Draw" : (opt.kind === "champion" ? nameOf(winner) : nameOf(winner) + " wins");
   card.appendChild(h);
   const praise = document.createElement("p");
   praise.className = "praise";
-  praise.textContent = opt.kind === "draw" ? "Không ai được điểm · tỷ số giữ nguyên" : PRAISE[Math.floor(Math.random() * PRAISE.length)];
+  praise.textContent = opt.kind === "draw" ? "No points · score unchanged" : PRAISE[Math.floor(Math.random() * PRAISE.length)];
   card.appendChild(praise);
   card.appendChild(plaque());
   const life = lifeOf();
   if (life[1] + life[2] > 0) {
     const total = document.createElement("p");
     total.className = "praise";
-    total.textContent = "Tổng đã lưu  " + life[1] + " : " + life[2];
+    total.textContent = "Saved total  " + life[1] + " : " + life[2];
     card.appendChild(total);
   }
   const done = opt.kind === "champion" || (opt.kind === "win" && state.match === "one");
   const primary = done
-    ? ["Trận mới", () => { closeVeil(); begin(); }]
-    : ["Ván tiếp", () => { closeVeil(); startRound(true); }];
-  if (opt.kind === "draw" && state.match === "one") primary[0] = "Chơi lại";
+    ? ["New match", () => { closeVeil(); begin(); }]
+    : ["Next round", () => { closeVeil(); startRound(true); }];
+  if (opt.kind === "draw" && state.match === "one") primary[0] = "Play again";
   card.appendChild(actions([
-    ["Về sảnh", "ghost", toLobby],
+    ["Lobby", "ghost", toLobby],
     [primary[0], "primary", primary[1]]
   ]));
   $("veil").classList.add("show");
@@ -1424,7 +1481,7 @@ function plaque() {
   box.className = "plaque";
   const cap = document.createElement("div");
   cap.className = "cap";
-  cap.textContent = "Tỷ số";
+  cap.textContent = "Score";
   const nums = document.createElement("div");
   nums.className = "nums big";
   const a = document.createElement("b");
@@ -1583,15 +1640,26 @@ function boot() {
     if (state.sound) playPlace();
   });
   $("fullBtn").addEventListener("click", () => {
-    if (document.fullscreenElement) document.exitFullscreen();
+    if (document.fullscreenElement || document.webkitFullscreenElement) exitFull();
     else goFull();
   });
   $("endBtn").addEventListener("click", askLeave);
   $("fsHint").addEventListener("click", () => { unlockAudio(); goFull(); });
   document.addEventListener("fullscreenchange", syncFs);
+  document.addEventListener("webkitfullscreenchange", syncFs);
   window.addEventListener("resize", () => {
     if (document.body.classList.contains("playing")) fitBoard();
   });
+  window.addEventListener("orientationchange", () => {
+    setTimeout(() => { if (document.body.classList.contains("playing")) fitBoard(); }, 260);
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", () => {
+      if (document.body.classList.contains("playing")) fitBoard();
+    });
+  }
+  if (isIOS) document.body.classList.add("ios");
+  if (isStandalone) document.body.classList.add("standalone", "is-fs");
   syncFs();
 }
 boot();
