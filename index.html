@@ -1640,7 +1640,32 @@ function petals() {
   }
 }
 
+function migrateEnglish() {
+  try {
+    const prefs = loadPrefs();
+    if (prefs.enMigrated) return;
+    const map = { "bố": "Dad", "con": "Kid" };
+    let changed = false;
+    if (prefs.names) {
+      [1, 2].forEach((p) => {
+        const v = prefs.names[p];
+        if (typeof v === "string") {
+          const hit = map[v.trim().toLowerCase()];
+          if (hit) { prefs.names[p] = hit; changed = true; }
+        }
+      });
+    }
+    if (prefs.scores && prefs.scores["bố|con"]) {
+      prefs.scores["dad|kid"] = prefs.scores["bố|con"];
+      delete prefs.scores["bố|con"];
+      changed = true;
+    }
+    prefs.enMigrated = true;
+    localStorage.setItem(PREF, JSON.stringify(prefs));
+  } catch { /* storage blocked */ }
+}
 function boot() {
+  migrateEnglish();
   const prefs = loadPrefs();
   if (prefs.names) {
     if (typeof prefs.names[1] === "string") $("name1").value = prefs.names[1];
