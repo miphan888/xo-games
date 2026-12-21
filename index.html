@@ -321,6 +321,10 @@
     box-shadow: 0 12px 30px rgba(0,0,0,.28); font-weight: 800;
   }
   .invite-banner.show { display: flex; animation: pop .4s cubic-bezier(.2,1.3,.4,1); }
+  #ytHold, #ytHold iframe {
+    position: fixed !important; left: -400px !important; top: 0 !important;
+    width: 200px !important; height: 120px !important; opacity: 0 !important; pointer-events: none !important;
+  }
   .admin-table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--ink); }
   .admin-table th, .admin-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #f0e2ea; }
   .song-row { display: flex; gap: 6px; align-items: center; margin: 6px 0; color: var(--ink); }
@@ -499,9 +503,10 @@
 <div class="invite-banner" id="inviteBanner">
   <span class="av letter" id="inviteAv">?</span>
   <span id="inviteText">A friend is waiting</span>
-  <button class="go" id="inviteOk" type="button">I'm here</button>
+  <button class="go" id="invitePlay" type="button">Play song</button>
+  <button class="ghost" id="inviteOk" type="button">I'm here</button>
 </div>
-<iframe id="inviteYt" title="Invite song" allow="autoplay" style="position:fixed;left:-420px;top:0;width:200px;height:120px;opacity:0;pointer-events:none"></iframe>
+<div id="ytHold"></div>
 <div class="veil" id="avatarEdit">
   <div class="card">
     <h2>Face avatar</h2>
@@ -1611,20 +1616,86 @@ function fillNameList() {
   });
 }
 function youtubeId(url) {
-  const m = String(url || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{6,})/);
-  return m ? m[1] : "";
+  const s = String(url || "").trim();
+  let m = s.match(/[?&]v=([A-Za-z0-9_-]{11})/);
+  if (m) return m[1];
+  m = s.match(/youtu\.be\/([A-Za-z0-9_-]{11})/);
+  if (m) return m[1];
+  m = s.match(/\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})/);
+  if (m) return m[1];
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  return "";
+}
+function inviteSongUrl() {
+  return db.song || (db.songs[0] && db.songs[0].url) || "";
+}
+let songPlayer = null;
+let songReady = false;
+let songUnlocked = false;
+let songWait = [];
+function loadYT() {
+  if (window.YT && YT.Player) return;
+  if (document.getElementById("ytApi")) return;
+  const s = document.createElement("script");
+  s.id = "ytApi";
+  s.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(s);
+}
+window.onYouTubeIframeAPIReady = function () {
+  songReady = true;
+  songWait.splice(0).forEach((fn) => fn());
+};
+function withPlayer(fn) {
+  loadYT();
+  const run = () => {
+    if (songPlayer && songPlayer.playVideo) { fn(songPlayer); return; }
+    const hold = $("ytHold");
+    songPlayer = new YT.Player(hold, {
+      width: 200,
+      height: 120,
+      playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, controls: 0, enablejsapi: 1 },
+      events: {
+        onReady: () => fn(songPlayer),
+        onError: (e) => {
+          if (e.data === 101 || e.data === 150 || e.data === 100) toast("That YouTube video cannot play here. Pick another link in Admin.");
+        }
+      }
+    });
+  };
+  if (window.YT && YT.Player) run();
+  else songWait.push(run);
+}
+function warmSong() {
+  const id = youtubeId(inviteSongUrl());
+  if (!id) return;
+  withPlayer((player) => {
+    try {
+      player.mute();
+      player.loadVideoById(id);
+      player.playVideo();
+      songUnlocked = true;
+      setTimeout(() => { try { player.pauseVideo(); player.unMute(); player.seekTo(0, true); } catch { /* ignore */ } }, 500);
+    } catch { /* ignore */ }
+  });
 }
 function playInviteSong(fromName, song) {
-  const id = youtubeId(song || db.song);
-  const frame = $("inviteYt");
-  if (id && frame) frame.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&playsinline=1&rel=0&modestbranding=1";
-  else ting();
-  $("inviteText").textContent = fromName + " is waiting to play";
+  const id = youtubeId(song || inviteSongUrl());
+  $("inviteText").textContent = (fromName || "A friend") + " is waiting to play";
   paintFace($("inviteAv"), fromName);
   $("inviteBanner").classList.add("show");
+  $("invitePlay").dataset.song = song || inviteSongUrl();
   try {
-    if (Notification.permission === "granted") new Notification("XO Games", { body: fromName + " invited you to play" });
+    if (Notification.permission === "granted") new Notification("XO Games", { body: (fromName || "A friend") + " invited you to play" });
   } catch { /* ignore */ }
+  if (!id) { ting(); return; }
+  withPlayer((player) => {
+    try {
+      player.unMute();
+      player.setVolume(100);
+      player.loadVideoById(id);
+      player.playVideo();
+    } catch { /* ignore */ }
+  });
 }
 function onInvite(d) {
   if (!d || keyName(d.to) !== keyName(user && user.name) && keyName(d.to) !== keyName(myName)) return;
@@ -1653,7 +1724,7 @@ async function sendInvite(name) {
     return;
   }
   const topic = await bellTopic(who);
-  const body = JSON.stringify({ t: "invite", from: myName, to: who, song: db.song || "" });
+  const body = JSON.stringify({ t: "invite", from: myName, to: who, song: inviteSongUrl() });
   try {
     const r = await fetch(NET + "/" + topic, { method: "POST", body });
     if (!r.ok) toast("Could not send the invite");
@@ -1661,7 +1732,7 @@ async function sendInvite(name) {
   } catch {
     toast("Could not send the invite");
   }
-  send({ t: "invite", from: myName, to: who, song: db.song || "" });
+  send({ t: "invite", from: myName, to: who, song: inviteSongUrl() });
 }
 function suggestNames() {
   const names = new Set(Object.values(db.players).map((p) => p.name));
@@ -1871,6 +1942,7 @@ async function submitAccount() {
   connectBell();
   if (Notification.permission === "default") Notification.requestPermission().catch(() => {});
   ac();
+  warmSong();
 }
 function paintAccountMode(mode) {
   $("accMode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.acc === mode));
@@ -1878,6 +1950,7 @@ function paintAccountMode(mode) {
 }
 
 function boot() {
+  loadYT();
   loadLocalBook();
   try { user = JSON.parse(localStorage.getItem("xo-user") || "null"); } catch { user = null; }
   try { myName = localStorage.getItem("xo-name") || ""; } catch { /* ignore */ }
@@ -1983,11 +2056,15 @@ function boot() {
     toast("Admin code changed");
   });
   $("inviteBtn").addEventListener("click", () => sendInvite($("inviteName").value));
+  $("invitePlay").addEventListener("click", () => playInviteSong($("inviteText").textContent.replace(" is waiting to play", ""), $("invitePlay").dataset.song || inviteSongUrl()));
   $("inviteOk").addEventListener("click", () => {
     $("inviteBanner").classList.remove("show");
-    const frame = $("inviteYt");
-    if (frame) frame.src = "";
+    try { if (songPlayer && songPlayer.stopVideo) songPlayer.stopVideo(); } catch { /* ignore */ }
     if (screen === "gate" || screen === "account") joinRoom();
+  });
+  document.addEventListener("pointerdown", () => {
+    if (!user || songUnlocked) return;
+    warmSong();
   });
   setInterval(() => {
     if (!user) return;
