@@ -315,11 +315,12 @@
   .av img, .face.av img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; background: white; }
   .av.letter, .face.av.letter { color: #2a1238; font-family: var(--display); font-size: 20px; background: white; }
   .invite-banner {
-    position: fixed; z-index: 45; left: 50%; top: 70px; transform: translateX(-50%);
-    display: none; align-items: center; gap: 10px; max-width: calc(100% - 24px);
-    background: white; color: var(--ink); border-radius: 18px; padding: 10px 12px;
-    box-shadow: 0 12px 30px rgba(0,0,0,.28); font-weight: 800;
+    position: fixed; z-index: 80; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    display: none; flex-direction: column; align-items: center; gap: 10px; width: min(420px, calc(100% - 28px));
+    background: white; color: var(--ink); border-radius: 24px; padding: 18px 16px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.35); font-weight: 800; text-align: center;
   }
+  .invite-banner .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
   .invite-banner.show { display: flex; animation: pop .4s cubic-bezier(.2,1.3,.4,1); }
   #ytHold, #ytHold iframe {
     position: fixed !important; left: -400px !important; top: 0 !important;
@@ -368,6 +369,9 @@
       </div>
       <button class="icon-btn" id="soundBtn" type="button" aria-label="Sound" aria-pressed="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4h3l4 3V7L7 10H4z"/><path class="wave" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path class="slash" d="M5 5l14 14" style="display:none"/></svg>
+      </button>
+      <button class="icon-btn" id="reloadBtn" type="button" aria-label="Refresh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>
       </button>
       <button class="icon-btn" id="fullBtn" type="button" aria-label="Fullscreen">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4"/></svg>
@@ -503,8 +507,11 @@
 <div class="invite-banner" id="inviteBanner">
   <span class="av letter" id="inviteAv">?</span>
   <span id="inviteText">A friend is waiting</span>
-  <button class="go" id="invitePlay" type="button">Play song</button>
-  <button class="ghost" id="inviteOk" type="button">I'm here</button>
+      <div class="row">
+        <button class="go" id="inviteYes" type="button">Accept</button>
+        <button class="ghost" id="inviteNo" type="button">Not now</button>
+      </div>
+  <button class="linkish" id="invitePlay" type="button">Play song</button>
 </div>
 <div id="ytHold"></div>
 <div class="veil" id="avatarEdit">
@@ -730,6 +737,9 @@ function onNet(d) {
     paintRadio();
   }
   if (d.t === "invite") onInvite(d);
+  if (d.t === "inviteReply") {
+    toast((d.from || "They") + (d.accept ? " accepted your invite" : " is busy right now"));
+  }
 }
 function applyState(d) {
   if (!d.snap || (d.seq && d.seq <= lastSeq)) return;
@@ -1697,10 +1707,26 @@ function playInviteSong(fromName, song) {
     } catch { /* ignore */ }
   });
 }
+let pendingInvite = null;
 function onInvite(d) {
   if (!d || keyName(d.to) !== keyName(user && user.name) && keyName(d.to) !== keyName(myName)) return;
   if (keyName(d.from) === keyName(myName)) return;
+  pendingInvite = d;
   playInviteSong(d.from || "A friend", d.song);
+}
+function replyInvite(accept) {
+  const d = pendingInvite;
+  pendingInvite = null;
+  $("inviteBanner").classList.remove("show");
+  try { if (songPlayer && songPlayer.stopVideo) songPlayer.stopVideo(); } catch { /* ignore */ }
+  if (d) send({ t: "inviteReply", from: myName, to: d.from, accept: !!accept });
+  if (!accept) { toast("Invite declined"); return; }
+  if (screen === "play") { match = null; closeCard(); }
+  if (screen !== "lounge") {
+    if (screen === "gate" || screen === "account" || !document.body.classList.contains("in-room")) joinRoom();
+    else show("lounge");
+  }
+  toast("You accepted " + ((d && d.from) || "the invite"));
 }
 async function connectBell() {
   if (!user || !("WebSocket" in window)) return;
@@ -2056,12 +2082,10 @@ function boot() {
     toast("Admin code changed");
   });
   $("inviteBtn").addEventListener("click", () => sendInvite($("inviteName").value));
-  $("invitePlay").addEventListener("click", () => playInviteSong($("inviteText").textContent.replace(" is waiting to play", ""), $("invitePlay").dataset.song || inviteSongUrl()));
-  $("inviteOk").addEventListener("click", () => {
-    $("inviteBanner").classList.remove("show");
-    try { if (songPlayer && songPlayer.stopVideo) songPlayer.stopVideo(); } catch { /* ignore */ }
-    if (screen === "gate" || screen === "account") joinRoom();
-  });
+  $("invitePlay").addEventListener("click", () => playInviteSong((pendingInvite && pendingInvite.from) || "A friend", (pendingInvite && pendingInvite.song) || inviteSongUrl()));
+  $("inviteYes").addEventListener("click", () => replyInvite(true));
+  $("inviteNo").addEventListener("click", () => replyInvite(false));
+  $("reloadBtn").addEventListener("click", () => location.reload());
   document.addEventListener("pointerdown", () => {
     if (!user || songUnlocked) return;
     warmSong();
