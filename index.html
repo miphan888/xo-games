@@ -485,7 +485,12 @@ function syncFs() { document.body.classList.toggle("is-fs", isFs()); if (screen 
 
 function onlinePeople() {
   const now = Date.now();
-  return [...people.values()].filter((p) => now - p.last < 14000).sort((a, b) => a.joined - b.joined || a.id.localeCompare(b.id));
+  const map = new Map();
+  people.forEach((p) => { if (now - p.last < 14000) map.set(p.id, p); });
+  if (!localMode && screen !== "gate") {
+    map.set(me.id, { id: me.id, name: myName, joined: me.joined, icon: myIcon, last: now });
+  }
+  return [...map.values()].sort((a, b) => a.joined - b.joined || a.id.localeCompare(b.id));
 }
 function seats() {
   const list = onlinePeople();
