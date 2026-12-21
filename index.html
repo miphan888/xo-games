@@ -292,6 +292,27 @@
     border: 0; border-radius: 999px; background: #2a1238; color: white;
     font-family: var(--display); padding: 8px 12px;
   }
+  .radio-in.hot { animation: pulse .7s ease-in-out infinite; }
+  .av, .face.av {
+    width: 46px; height: 46px; border-radius: 50%; overflow: hidden;
+    display: grid; place-items: center; flex: 0 0 46px;
+    background: conic-gradient(#ffd15c, #ff4d8d, #22c8ff, #3dffc5, #ffd15c);
+    padding: 3px; box-shadow: 0 0 14px rgba(255, 209, 92, .75);
+  }
+  .av img, .face.av img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; background: white; }
+  .av.letter, .face.av.letter { color: #2a1238; font-family: var(--display); font-size: 20px; background: white; }
+  .invite-banner {
+    position: fixed; z-index: 45; left: 50%; top: 70px; transform: translateX(-50%);
+    display: none; align-items: center; gap: 10px; max-width: calc(100% - 24px);
+    background: white; color: var(--ink); border-radius: 18px; padding: 10px 12px;
+    box-shadow: 0 12px 30px rgba(0,0,0,.28); font-weight: 800;
+  }
+  .invite-banner.show { display: flex; animation: pop .4s cubic-bezier(.2,1.3,.4,1); }
+  .admin-table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--ink); }
+  .admin-table th, .admin-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #f0e2ea; }
+  .song-row { display: flex; gap: 6px; align-items: center; margin: 6px 0; color: var(--ink); }
+  .avatar-stage { width: 240px; height: 240px; margin: 8px auto; border-radius: 50%; overflow: hidden; touch-action: none; box-shadow: 0 0 0 4px #ffd15c, 0 0 18px #ff4d8d; background: #eee; }
+  #avatarCanvas { width: 240px; height: 240px; cursor: grab; }
   .fs-hint {
     display: none; position: fixed; z-index: 15; left: 50%; bottom: 14px; transform: translateX(-50%);
     border: 0; border-radius: 999px; padding: 10px 16px; font-family: var(--display);
@@ -318,6 +339,8 @@
   <header>
     <div class="brand">XO GAMES</div>
     <div class="tools">
+      <button class="ghost" id="histBtn" type="button" hidden>History</button>
+      <button class="ghost" id="avBtn" type="button" hidden>Avatar</button>
       <button class="icon-btn" id="soundBtn" type="button" aria-label="Sound" aria-pressed="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4h3l4 3V7L7 10H4z"/><path class="wave" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path class="slash" d="M5 5l14 14" style="display:none"/></svg>
       </button>
@@ -327,6 +350,23 @@
     </div>
   </header>
   <div class="stage">
+    <section class="panel" id="account">
+      <h1>XO <span>Games</span></h1>
+      <p class="tag">Create an account with your name and a 4-digit code. No password.</p>
+      <div class="gate-card">
+        <div class="pills" id="accMode">
+          <button type="button" class="pill on" data-acc="in">Log in</button>
+          <button type="button" class="pill" data-acc="up">Create account</button>
+        </div>
+        <div class="name-row" style="margin-top:10px">
+          <input id="accName" type="text" maxlength="16" autocomplete="nickname" placeholder="Name" aria-label="Account name">
+          <input id="accPin" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" aria-label="4-digit code" style="width:120px">
+        </div>
+        <button class="go" id="accGo" type="button" style="margin-top:10px;width:100%">Log in</button>
+        <p class="status" id="accMsg"></p>
+      </div>
+      <button class="linkish" id="openAdmin" type="button">Admin dashboard</button>
+    </section>
     <section class="panel" id="gate">
       <h1>XO <span>Games</span></h1>
       <p class="tag">One room is already open. Type your name and you are in. No code. No password.</p>
@@ -356,6 +396,12 @@
         <p class="status" id="loungeStatus"></p>
         <div id="offerBox"></div>
         <button class="challenge" id="challengeBtn" type="button">Challenge this level</button>
+        <div class="label" style="margin-top:14px">Invite a friend</div>
+        <div class="name-row">
+          <input id="inviteName" type="text" maxlength="16" list="nameList" placeholder="Type a name" aria-label="Invite name" autocomplete="off">
+          <button class="go" id="inviteBtn" type="button">Invite</button>
+        </div>
+        <datalist id="nameList"></datalist>
       </div>
       <button class="ghost" id="leaveBtn" type="button">Leave room</button>
     </section>
@@ -372,6 +418,36 @@
       <button class="ghost" id="endBtn" type="button">End</button>
     </section>
 
+    <section class="panel" id="history" hidden>
+      <h1>Match <span>history</span></h1>
+      <div class="lounge-card" id="historyList" style="color:#2a1238"></div>
+      <button class="ghost" id="historyBack" type="button">Back</button>
+    </section>
+    <section class="panel" id="admin" hidden>
+      <h1>Admin</h1>
+      <div class="lounge-card" id="adminLock">
+        <p class="status" style="color:#2a1238">Enter the admin code.</p>
+        <div class="name-row">
+          <input id="adminPin" type="password" inputmode="numeric" maxlength="4" placeholder="4 digits" aria-label="Admin code">
+          <button class="go" id="adminUnlock" type="button">Open</button>
+        </div>
+      </div>
+      <div class="lounge-card" id="adminBody" hidden style="color:#2a1238">
+        <div class="label">Invite song</div>
+        <div class="name-row">
+          <input id="songUrl" type="text" placeholder="YouTube link" aria-label="YouTube link">
+          <button class="go" id="songAdd" type="button">Add</button>
+        </div>
+        <div id="songList"></div>
+        <div class="label" style="margin-top:12px">Players</div>
+        <div id="adminPlayers"></div>
+        <div class="name-row" style="margin-top:10px">
+          <input id="newAdminPin" type="password" inputmode="numeric" maxlength="4" placeholder="New admin code" aria-label="New admin code">
+          <button class="ghost" id="saveAdminPin" type="button">Change code</button>
+        </div>
+      </div>
+      <button class="ghost" id="adminBack" type="button">Back</button>
+    </section>
     <section class="panel" id="local" hidden>
       <h1>Same <span>screen</span></h1>
       <div class="lounge-card">
@@ -395,8 +471,28 @@
 </div>
 <button class="radio" id="radio" type="button" aria-label="Walkie talkie">Talk</button>
 <div class="radio-in" id="radioIn">
+  <span class="av letter" id="radioAv">?</span>
   <button id="radioPlay" type="button">Listen</button>
   <span id="radioFrom">New message</span>
+</div>
+<div class="invite-banner" id="inviteBanner">
+  <span class="av letter" id="inviteAv">?</span>
+  <span id="inviteText">A friend is waiting</span>
+  <button class="go" id="inviteOk" type="button">I'm here</button>
+</div>
+<iframe id="inviteYt" title="Invite song" allow="autoplay" style="position:fixed;left:-420px;top:0;width:200px;height:120px;opacity:0;pointer-events:none"></iframe>
+<div class="veil" id="avatarEdit">
+  <div class="card">
+    <h2>Face avatar</h2>
+    <p class="praise">Drag the photo so the face sits in the circle.</p>
+    <input id="avatarFile" type="file" accept="image/*">
+    <div class="avatar-stage"><canvas id="avatarCanvas" width="240" height="240"></canvas></div>
+    <input id="avatarZoom" type="range" min="1" max="3" step="0.01" value="1" aria-label="Zoom">
+    <div class="card-actions">
+      <button class="ghost" id="avatarCancel" type="button">Cancel</button>
+      <button class="go" id="avatarSave" type="button">Save face</button>
+    </div>
+  </div>
 </div>
 <button class="fs-hint" id="fsHint" type="button">Play fullscreen</button>
 <div class="veil" id="veil"><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
@@ -599,6 +695,15 @@ function onNet(d) {
     return;
   }
   if (d.t === "intent" && iAmHost()) handleIntent(d);
+  if (d.t === "book" && d.book) mergeBook(d.book);
+  if (d.t === "avatar" && d.name && d.avatar) {
+    const p = playerByName(d.name);
+    if (p) p.avatar = d.avatar;
+    saveLocal();
+    if (screen === "lounge") paintLounge();
+    paintRadio();
+  }
+  if (d.t === "invite") onInvite(d);
 }
 function applyState(d) {
   if (!d.snap || (d.seq && d.seq <= lastSeq)) return;
@@ -634,7 +739,7 @@ function show(name) {
   screen = name;
   document.body.classList.toggle("playing", name === "play");
   document.body.classList.toggle("in-room", name === "lounge" || name === "play");
-  ["gate", "lounge", "play", "local"].forEach((id) => { $(id).hidden = id !== name; });
+  ["account", "gate", "lounge", "play", "local", "history", "admin"].forEach((id) => { $(id).hidden = id !== name; });
   if (name === "play") requestAnimationFrame(fitBoard);
   paintRadio();
 }
@@ -684,8 +789,8 @@ function seatCard(person, seat) {
   const el = document.createElement("div");
   el.className = "who-card p" + seat;
   const face = document.createElement("div");
-  face.className = "face p" + seat;
-  face.innerHTML = person ? iconBy(person.icon).svg : "";
+  face.className = "face av p" + seat;
+  paintFace(face, person && person.name, person && person.icon);
   const small = document.createElement("small");
   const dot = document.createElement("i");
   dot.className = "dot" + (person ? " on" : "");
@@ -749,6 +854,7 @@ function joinRoom() {
   show("lounge");
   connect();
   here();
+  publishBook();
   paintPicks();
   paintLounge();
 }
@@ -787,6 +893,7 @@ function acceptOffer() {
 function startMatch(of) {
   const s = seats();
   match = {
+    startedAt: Date.now(),
     hostId: s.p1.id,
     guestId: s.p2.id,
     names: { 1: s.p1.name, 2: s.p2.name },
@@ -848,8 +955,8 @@ function renderAll(prevBoard) {
   const mine = localMode ? 0 : mySeat();
   [1, 2].forEach((p) => {
     const face = $("face" + p);
-    const icon = iconBy(match.icons[p]);
-    if (face.dataset.icon !== icon.id) { face.dataset.icon = icon.id; face.innerHTML = icon.svg; }
+    face.classList.add("av");
+    paintFace(face, match.names[p], match.icons[p]);
     const myTurn = match.phase === "playing" && !match.locked && match.turn === p;
     $("side" + p).classList.toggle("on", myTurn);
     $("turn" + p).textContent = myTurn ? (localMode || p === mine ? "Your turn" : "Their turn") : "";
@@ -940,6 +1047,7 @@ function celebrate(result) {
   const sc = scoreOf();
   if (match.phase === "over") {
     const champ = sc[1] === sc[2] ? 0 : sc[1] > sc[2] ? 1 : 2;
+    recordMatch();
     showCard({ kind: champ ? "series" : "tie", who: champ });
   } else {
     showCard({ kind: result.who ? "win" : "draw", who: result.who });
@@ -1153,6 +1261,7 @@ function startLocal() {
   const n1 = ($("local1").value.trim() || "Dad").slice(0, 16);
   const n2 = ($("local2").value.trim() || "Kid").slice(0, 16);
   match = {
+    startedAt: Date.now(),
     hostId: me.id, guestId: "local",
     names: { 1: n1, 2: n2 },
     icons: { 1: "x", 2: "o" },
@@ -1190,10 +1299,12 @@ function paintRadio() {
   btn.textContent = recording ? "Send" : "Talk";
   const incoming = $("radioIn");
   const item = voiceQueue[0];
-  incoming.classList.toggle("show", !!item && !localMode && screen !== "gate");
+  incoming.classList.toggle("show", !!item && !localMode && screen !== "gate" && screen !== "account");
+  incoming.classList.toggle("hot", !!item);
   if (item) {
     $("radioFrom").textContent = item.name + (voiceQueue.length > 1 ? " · " + voiceQueue.length : "");
     $("radioPlay").textContent = playingVoice ? "Playing" : "Listen";
+    paintFace($("radioAv"), item.name);
   }
 }
 function ting() {
@@ -1225,7 +1336,7 @@ function toggleTalk() {
   else startTalk();
 }
 async function startTalk() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     toast("This browser cannot use the microphone");
     return;
   }
@@ -1235,41 +1346,81 @@ async function startTalk() {
     toast("Allow the microphone to talk");
     return;
   }
-  recMime = pickMime();
   recChunks = [];
-  rec = recMime ? new MediaRecorder(recStream, { mimeType: recMime }) : new MediaRecorder(recStream);
-  rec.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
-  rec.onstop = () => { if (!recChunks._drop) sendClip(); else recChunks = []; };
-  rec.start();
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  rec = ctx;
+  const source = ctx.createMediaStreamSource(recStream);
+  const proc = ctx.createScriptProcessor(4096, 1, 1);
+  const silent = ctx.createGain();
+  silent.gain.value = 0;
+  proc.onaudioprocess = (e) => {
+    if (!recording) return;
+    recChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  };
+  source.connect(proc);
+  proc.connect(silent);
+  silent.connect(ctx.destination);
+  rec._proc = proc;
+  rec._rate = ctx.sampleRate;
   recording = true;
   recStarted = Date.now();
   clearTimeout(recTimer);
-  recTimer = setTimeout(() => { if (recording) stopRecorder(false); }, 15000);
+  recTimer = setTimeout(() => { if (recording) stopRecorder(false); }, 12000);
   paintRadio();
 }
 function stopRecorder(drop) {
   clearTimeout(recTimer);
-  if (!recording) {
-    if (recStream) recStream.getTracks().forEach((t) => t.stop());
+  const tooShort = Date.now() - recStarted < 400;
+  const samples = recChunks;
+  const rate = rec && rec._rate;
+  if (rec && rec._proc) { try { rec._proc.disconnect(); } catch { /* ignore */ } }
+  if (rec && rec.close) { try { rec.close(); } catch { /* ignore */ } }
+  if (recStream) recStream.getTracks().forEach((t) => t.stop());
+  rec = null;
+  recStream = null;
+  recChunks = [];
+  const was = recording;
+  recording = false;
+  paintRadio();
+  if (!was || drop || tooShort) {
+    if (was && tooShort && !drop) toast("Too short — talk a little longer");
     return;
   }
-  recording = false;
-  recChunks._drop = drop || (Date.now() - recStarted < 400);
-  try { if (rec && rec.state !== "inactive") rec.stop(); } catch { /* ignore */ }
-  if (recStream) recStream.getTracks().forEach((t) => t.stop());
-  recStream = null;
-  paintRadio();
+  sendClip(encodeWav(samples, rate || 48000));
 }
-async function sendClip() {
-  const blob = new Blob(recChunks, { type: recMime || "audio/webm" });
-  recChunks = [];
-  if (blob.size < 500) { toast("Too short — talk a little longer"); return; }
-  const ext = (recMime || "").includes("mp4") || (recMime || "").includes("aac") ? "m4a" : "webm";
-  const filename = "v_" + me.id + "_" + Date.now() + "." + ext;
+function encodeWav(chunks, sampleRate) {
+  const target = 16000;
+  const step = sampleRate / target;
+  const pcm = [];
+  let pos = 0;
+  chunks.forEach((chunk) => {
+    for (let i = 0; i < chunk.length; i++) {
+      pos += 1;
+      if (pos >= step) {
+        pos -= step;
+        const s = Math.max(-1, Math.min(1, chunk[i]));
+        pcm.push(s < 0 ? s * 0x8000 : s * 0x7fff);
+      }
+    }
+  });
+  const bytes = pcm.length * 2;
+  const buf = new ArrayBuffer(44 + bytes);
+  const view = new DataView(buf);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, "RIFF"); view.setUint32(4, 36 + bytes, true); str(8, "WAVE");
+  str(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, target, true); view.setUint32(28, target * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  str(36, "data"); view.setUint32(40, bytes, true);
+  pcm.forEach((n, i) => view.setInt16(44 + i * 2, n, true));
+  return new Blob([buf], { type: "audio/wav" });
+}
+async function sendClip(blob) {
+  if (!blob || blob.size < 800) { toast("Too short — talk a little longer"); return; }
+  const filename = "v_" + me.id + "_" + Date.now() + ".wav";
   try {
     const r = await fetch(NET + "/" + ROOM, {
       method: "PUT",
-      headers: { "Content-Type": blob.type || "application/octet-stream", Filename: filename, Title: myName },
+      headers: { "Content-Type": "audio/wav", Filename: filename, Title: myName },
       body: blob
     });
     if (!r.ok) toast("Could not send");
@@ -1302,14 +1453,16 @@ async function listenNext() {
   try {
     const res = await fetch(item.url);
     if (!res.ok) throw new Error("missing");
-    const blob = await res.blob();
-    localUrl = URL.createObjectURL(blob);
+    const raw = await res.arrayBuffer();
+    const typed = new Blob([raw], { type: "audio/wav" });
+    localUrl = URL.createObjectURL(typed);
     const audio = new Audio(localUrl);
     audio.onended = () => finishVoice(item, localUrl);
-    audio.onerror = () => finishVoice(item, localUrl);
     await audio.play();
   } catch {
-    finishVoice(item, localUrl);
+    playingVoice = false;
+    paintRadio();
+    toast("Tap Listen again");
   }
 }
 function finishVoice(item, localUrl) {
@@ -1330,10 +1483,371 @@ function clearVoice() {
   paintRadio();
 }
 
+const BOOK_KEY = "xo-book-v1";
+const ADMIN_DEFAULT = "2468";
+let db = { rev: 1, adminPinHash: "", song: "", songs: [], players: {}, matches: [] };
+let user = null;
+let bellWs = null;
+let avatarTarget = "";
+let avatarImg = null;
+let avatarX = 0;
+let avatarY = 0;
+let avatarScale = 1;
+let avatarDrag = null;
+
+function emptyBook() { return { rev: 1, adminPinHash: "", song: "", songs: [], players: {}, matches: [] }; }
+function keyName(name) { return String(name || "").trim().toLowerCase(); }
+function playerByName(name) {
+  const k = keyName(name);
+  return db.players[k] || null;
+}
+function avatarOf(name) {
+  const p = playerByName(name);
+  return p && p.avatar ? p.avatar : "";
+}
+function paintFace(el, name, iconId) {
+  if (!el) return;
+  const src = avatarOf(name);
+  el.classList.add("av");
+  el.replaceChildren();
+  if (src) {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.src = src;
+    el.appendChild(img);
+    el.classList.remove("letter");
+  } else if (iconId) {
+    el.innerHTML = iconBy(iconId).svg;
+    el.classList.remove("letter");
+  } else {
+    el.classList.add("letter");
+    el.textContent = String(name || "?").slice(0, 1).toUpperCase();
+  }
+}
+async function hashPin(name, pin) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(keyName(name) + ":" + pin));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function bellTopic(name) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("xo|" + keyName(name)));
+  return "xobell" + [...new Uint8Array(buf)].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function loadLocalBook() {
+  try { db = Object.assign(emptyBook(), JSON.parse(localStorage.getItem(BOOK_KEY) || "null") || {}); }
+  catch { db = emptyBook(); }
+  db.players = db.players || {};
+  db.matches = db.matches || [];
+  db.songs = db.songs || [];
+}
+function saveLocal() {
+  try { localStorage.setItem(BOOK_KEY, JSON.stringify(db)); } catch { /* ignore */ }
+}
+function mergeBook(incoming) {
+  if (!incoming) return;
+  const players = Object.assign({}, db.players);
+  Object.keys(incoming.players || {}).forEach((k) => {
+    const a = players[k];
+    const b = incoming.players[k];
+    if (!a || (b.updatedAt || 0) >= (a.updatedAt || 0)) players[k] = Object.assign({}, a || {}, b);
+    else if (b.avatar && !a.avatar) a.avatar = b.avatar;
+    if (a && b && (b.playSeconds || 0) > (players[k].playSeconds || 0)) players[k].playSeconds = b.playSeconds;
+  });
+  const matches = db.matches.slice();
+  (incoming.matches || []).forEach((row) => { if (row && row.id && !matches.some((m) => m.id === row.id)) matches.push(row); });
+  matches.sort((a, b) => (b.at || 0) - (a.at || 0));
+  const songs = (incoming.songs && incoming.songs.length) ? incoming.songs : db.songs;
+  db = {
+    rev: Math.max(db.rev || 0, incoming.rev || 0),
+    adminPinHash: incoming.adminPinHash || db.adminPinHash,
+    song: incoming.song || db.song,
+    songs,
+    players,
+    matches: matches.slice(0, 200)
+  };
+  saveLocal();
+  fillNameList();
+}
+function publishBook() {
+  if (localMode) return;
+  send({ t: "book", from: me.id, book: db });
+}
+function touchPlayer(name) {
+  const k = keyName(name);
+  if (!k) return null;
+  if (!db.players[k]) db.players[k] = { name: name.trim().slice(0, 16), pinHash: "", avatar: "", playSeconds: 0, lastSeen: 0, updatedAt: Date.now() };
+  return db.players[k];
+}
+function fillNameList() {
+  const list = $("nameList");
+  if (!list) return;
+  const names = new Set(Object.values(db.players).map((p) => p.name));
+  (db.matches || []).forEach((m) => { if (m.a) names.add(m.a); if (m.b) names.add(m.b); });
+  list.replaceChildren();
+  names.forEach((n) => {
+    const o = document.createElement("option");
+    o.value = n;
+    list.appendChild(o);
+  });
+}
+function youtubeId(url) {
+  const m = String(url || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{6,})/);
+  return m ? m[1] : "";
+}
+function playInviteSong(fromName, song) {
+  const id = youtubeId(song || db.song);
+  const frame = $("inviteYt");
+  if (id && frame) frame.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&playsinline=1&rel=0&modestbranding=1";
+  else ting();
+  $("inviteText").textContent = fromName + " is waiting to play";
+  paintFace($("inviteAv"), fromName);
+  $("inviteBanner").classList.add("show");
+  try {
+    if (Notification.permission === "granted") new Notification("XO Games", { body: fromName + " invited you to play" });
+  } catch { /* ignore */ }
+}
+function onInvite(d) {
+  if (!d || keyName(d.to) !== keyName(user && user.name) && keyName(d.to) !== keyName(myName)) return;
+  if (keyName(d.from) === keyName(myName)) return;
+  playInviteSong(d.from || "A friend", d.song);
+}
+async function connectBell() {
+  if (!user || !("WebSocket" in window)) return;
+  const topic = await bellTopic(user.name);
+  if (bellWs) { try { bellWs.close(); } catch { /* ignore */ } }
+  bellWs = new WebSocket(WS + "/" + topic + "/ws?since=30s");
+  bellWs.onmessage = (e) => {
+    let env;
+    try { env = JSON.parse(e.data); } catch { return; }
+    if (!env || env.event !== "message") return;
+    let data;
+    try { data = JSON.parse(env.message); } catch { return; }
+    if (data && data.t === "invite") onInvite(data);
+  };
+}
+async function sendInvite(name) {
+  const who = String(name || "").trim().slice(0, 16);
+  if (!who) { toast("Type a friend's name"); return; }
+  if (!playerByName(who) && !suggestNames().some((n) => keyName(n) === keyName(who))) {
+    toast("No player with that name yet");
+    return;
+  }
+  const topic = await bellTopic(who);
+  const body = JSON.stringify({ t: "invite", from: myName, to: who, song: db.song || "" });
+  try {
+    const r = await fetch(NET + "/" + topic, { method: "POST", body });
+    if (!r.ok) toast("Could not send the invite");
+    else toast("Invite sent to " + who);
+  } catch {
+    toast("Could not send the invite");
+  }
+  send({ t: "invite", from: myName, to: who, song: db.song || "" });
+}
+function suggestNames() {
+  const names = new Set(Object.values(db.players).map((p) => p.name));
+  (db.matches || []).forEach((m) => { names.add(m.a); names.add(m.b); });
+  names.delete(myName);
+  return [...names].filter(Boolean);
+}
+function recordMatch() {
+  if (!match || match.recorded) return;
+  match.recorded = true;
+  const sc = scoreOf();
+  const row = {
+    id: (match.hostId || "local") + "-" + (match.startedAt || Date.now()),
+    at: Date.now(),
+    level: match.level,
+    games: match.games,
+    a: match.names[1],
+    b: match.names[2],
+    scoreA: sc[1],
+    scoreB: sc[2],
+    winner: sc[1] === sc[2] ? "" : sc[1] > sc[2] ? match.names[1] : match.names[2]
+  };
+  db.matches = db.matches || [];
+  if (!db.matches.some((m) => m.id === row.id)) db.matches.unshift(row);
+  db.matches = db.matches.slice(0, 200);
+  saveLocal();
+  publishBook();
+}
+function paintHistory() {
+  const box = $("historyList");
+  const mine = keyName(user && user.name);
+  const rows = (db.matches || []).filter((m) => !mine || keyName(m.a) === mine || keyName(m.b) === mine);
+  box.replaceChildren();
+  if (!rows.length) {
+    box.textContent = "No finished matches yet.";
+    return;
+  }
+  rows.slice(0, 40).forEach((m) => {
+    const p = document.createElement("p");
+    const when = new Date(m.at || Date.now());
+    p.textContent = when.toLocaleString() + " · " + m.a + " " + m.scoreA + "–" + m.scoreB + " " + m.b + " · " + (levelBy(m.level).name) + (m.winner ? " · " + m.winner + " won" : " · tie");
+    box.appendChild(p);
+  });
+}
+function paintAdmin() {
+  const box = $("adminPlayers");
+  box.replaceChildren();
+  const table = document.createElement("table");
+  table.className = "admin-table";
+  table.innerHTML = "<tr><th></th><th>Name</th><th>Last seen</th><th>Play time</th><th>Matches</th><th></th></tr>";
+  Object.values(db.players).forEach((p) => {
+    const tr = document.createElement("tr");
+    const face = document.createElement("td");
+    const av = document.createElement("div");
+    av.className = "av";
+    paintFace(av, p.name);
+    face.appendChild(av);
+    const name = document.createElement("td");
+    name.textContent = p.name;
+    const seen = document.createElement("td");
+    seen.textContent = p.lastSeen ? new Date(p.lastSeen).toLocaleString() : "—";
+    const time = document.createElement("td");
+    const mins = Math.round((p.playSeconds || 0) / 60);
+    time.textContent = mins < 60 ? mins + " min" : Math.floor(mins / 60) + "h " + (mins % 60) + "m";
+    const count = document.createElement("td");
+    count.textContent = String((db.matches || []).filter((m) => keyName(m.a) === keyName(p.name) || keyName(m.b) === keyName(p.name)).length);
+    const act = document.createElement("td");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ghost";
+    btn.textContent = "Avatar";
+    btn.addEventListener("click", () => openAvatar(p.name));
+    act.appendChild(btn);
+    tr.append(face, name, seen, time, count, act);
+    table.appendChild(tr);
+  });
+  box.appendChild(table);
+  const songs = $("songList");
+  songs.replaceChildren();
+  (db.songs || []).forEach((s, i) => {
+    const row = document.createElement("div");
+    row.className = "song-row";
+    const pick = document.createElement("input");
+    pick.type = "radio";
+    pick.name = "inviteSong";
+    pick.checked = db.song === s.url;
+    pick.addEventListener("change", () => { db.song = s.url; saveLocal(); publishBook(); });
+    const label = document.createElement("span");
+    label.textContent = s.title || s.url;
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "ghost";
+    del.textContent = "Remove";
+    del.addEventListener("click", () => {
+      db.songs.splice(i, 1);
+      if (db.song === s.url) db.song = (db.songs[0] && db.songs[0].url) || "";
+      saveLocal();
+      publishBook();
+      paintAdmin();
+    });
+    row.append(pick, label, del);
+    songs.appendChild(row);
+  });
+}
+function openAvatar(name) {
+  avatarTarget = name || (user && user.name) || myName;
+  avatarImg = null;
+  $("avatarFile").value = "";
+  $("avatarZoom").value = "1";
+  avatarScale = 1;
+  avatarX = 0;
+  avatarY = 0;
+  drawAvatar();
+  $("avatarEdit").classList.add("show");
+}
+function drawAvatar() {
+  const canvas = $("avatarCanvas");
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, 240, 240);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(120, 120, 116, 0, Math.PI * 2);
+  ctx.clip();
+  if (avatarImg) {
+    const w = avatarImg.width * avatarScale;
+    const h = avatarImg.height * avatarScale;
+    ctx.drawImage(avatarImg, 120 - w / 2 + avatarX, 120 - h / 2 + avatarY, w, h);
+  } else {
+    ctx.fillStyle = "#f6efe6";
+    ctx.fillRect(0, 0, 240, 240);
+  }
+  ctx.restore();
+}
+function saveAvatarCrop() {
+  const out = document.createElement("canvas");
+  out.width = 96;
+  out.height = 96;
+  const ctx = out.getContext("2d");
+  ctx.beginPath();
+  ctx.arc(48, 48, 48, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.drawImage($("avatarCanvas"), 0, 0, 240, 240, 0, 0, 96, 96);
+  const data = out.toDataURL("image/jpeg", 0.72);
+  const p = touchPlayer(avatarTarget);
+  if (p) {
+    p.avatar = data;
+    p.updatedAt = Date.now();
+    saveLocal();
+    publishBook();
+    send({ t: "avatar", from: me.id, name: p.name, avatar: data });
+  }
+  $("avatarEdit").classList.remove("show");
+  if (screen === "admin") paintAdmin();
+  if (screen === "lounge") paintLounge();
+  toast("Avatar saved");
+}
+function showLoggedTools(on) {
+  $("histBtn").hidden = !on;
+  $("avBtn").hidden = !on;
+}
+async function submitAccount() {
+  const name = $("accName").value.trim().slice(0, 16);
+  const pin = $("accPin").value.trim();
+  const creating = $("accMode").querySelector(".on").dataset.acc === "up";
+  if (!name || !/^\d{4}$/.test(pin)) { $("accMsg").textContent = "Use a name and a 4-digit code."; return; }
+  const pinHash = await hashPin(name, pin);
+  const existing = playerByName(name);
+  if (creating) {
+    if (existing && existing.pinHash) { $("accMsg").textContent = "That name is taken. Log in instead."; return; }
+    const p = touchPlayer(name);
+    p.pinHash = pinHash;
+    p.name = name;
+    p.updatedAt = Date.now();
+  } else {
+    if (!existing || !existing.pinHash) { $("accMsg").textContent = "No account with that name. Create one."; return; }
+    if (existing.pinHash !== pinHash) { $("accMsg").textContent = "That code does not match."; return; }
+  }
+  user = { name };
+  myName = name;
+  try { localStorage.setItem("xo-user", JSON.stringify(user)); localStorage.setItem("xo-name", name); } catch { /* ignore */ }
+  const p = touchPlayer(name);
+  p.lastSeen = Date.now();
+  saveLocal();
+  publishBook();
+  $("nameIn").value = name;
+  showLoggedTools(true);
+  show("gate");
+  connectBell();
+  if (Notification.permission === "default") Notification.requestPermission().catch(() => {});
+  ac();
+}
+function paintAccountMode(mode) {
+  $("accMode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.acc === mode));
+  $("accGo").textContent = mode === "up" ? "Create account" : "Log in";
+}
+
 function boot() {
+  loadLocalBook();
+  try { user = JSON.parse(localStorage.getItem("xo-user") || "null"); } catch { user = null; }
   try { myName = localStorage.getItem("xo-name") || ""; } catch { /* ignore */ }
+  if (user && user.name) myName = user.name;
   try { myIcon = localStorage.getItem("xo-icon") || "star"; } catch { /* ignore */ }
   if (myName) $("nameIn").value = myName;
+  showLoggedTools(!!user);
+  fillNameList();
+  if (user) { show("gate"); connectBell(); }
+  else show("account");
   paintPicks();
   paintLevelButtons($("levels"), levelWanted, chooseLevel);
   chooseGames(gamesWanted);
@@ -1358,6 +1872,82 @@ function boot() {
   $("fsHint").addEventListener("click", () => { ac(); goFull(); });
   $("radio").addEventListener("click", toggleTalk);
   $("radioPlay").addEventListener("click", listenNext);
+  $("accMode").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-acc]");
+    if (b) paintAccountMode(b.dataset.acc);
+  });
+  $("accGo").addEventListener("click", submitAccount);
+  $("accPin").addEventListener("keydown", (e) => { if (e.key === "Enter") submitAccount(); });
+  $("histBtn").addEventListener("click", () => { window.__back = screen; paintHistory(); show("history"); });
+  $("historyBack").addEventListener("click", () => show(window.__back && window.__back !== "history" ? window.__back : (user ? "gate" : "account")));
+  $("avBtn").addEventListener("click", () => openAvatar(user && user.name));
+  $("avatarCancel").addEventListener("click", () => $("avatarEdit").classList.remove("show"));
+  $("avatarSave").addEventListener("click", saveAvatarCrop);
+  $("avatarFile").addEventListener("change", () => {
+    const file = $("avatarFile").files && $("avatarFile").files[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => { avatarImg = img; avatarScale = 240 / Math.min(img.width, img.height); avatarX = 0; avatarY = 0; $("avatarZoom").value = "1"; drawAvatar(); };
+    img.src = URL.createObjectURL(file);
+  });
+  $("avatarZoom").addEventListener("input", () => {
+    avatarScale = Number($("avatarZoom").value) * (avatarImg ? 240 / Math.min(avatarImg.width, avatarImg.height) : 1);
+    drawAvatar();
+  });
+  const stage = $("avatarCanvas");
+  stage.addEventListener("pointerdown", (e) => { avatarDrag = { x: e.clientX, y: e.clientY, ox: avatarX, oy: avatarY }; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener("pointermove", (e) => {
+    if (!avatarDrag) return;
+    avatarX = avatarDrag.ox + (e.clientX - avatarDrag.x);
+    avatarY = avatarDrag.oy + (e.clientY - avatarDrag.y);
+    drawAvatar();
+  });
+  stage.addEventListener("pointerup", () => { avatarDrag = null; });
+  $("openAdmin").addEventListener("click", () => { $("adminBody").hidden = true; $("adminLock").hidden = false; show("admin"); });
+  $("adminBack").addEventListener("click", () => show(user ? "gate" : "account"));
+  $("adminUnlock").addEventListener("click", async () => {
+    const pin = $("adminPin").value.trim();
+    if (!/^\d{4}$/.test(pin)) { toast("Enter 4 digits"); return; }
+    const hash = await hashPin("admin", pin);
+    const ok = db.adminPinHash ? db.adminPinHash === hash : pin === ADMIN_DEFAULT;
+    if (!ok) { toast("Wrong admin code"); return; }
+    if (!db.adminPinHash) { db.adminPinHash = hash; saveLocal(); }
+    $("adminLock").hidden = true;
+    $("adminBody").hidden = false;
+    paintAdmin();
+  });
+  $("songAdd").addEventListener("click", () => {
+    const url = $("songUrl").value.trim();
+    if (!youtubeId(url)) { toast("Paste a YouTube link"); return; }
+    db.songs.push({ url, title: url });
+    db.song = url;
+    $("songUrl").value = "";
+    saveLocal();
+    publishBook();
+    paintAdmin();
+  });
+  $("saveAdminPin").addEventListener("click", async () => {
+    const pin = $("newAdminPin").value.trim();
+    if (!/^\d{4}$/.test(pin)) { toast("Use 4 digits"); return; }
+    db.adminPinHash = await hashPin("admin", pin);
+    saveLocal();
+    publishBook();
+    toast("Admin code changed");
+  });
+  $("inviteBtn").addEventListener("click", () => sendInvite($("inviteName").value));
+  $("inviteOk").addEventListener("click", () => {
+    $("inviteBanner").classList.remove("show");
+    const frame = $("inviteYt");
+    if (frame) frame.src = "";
+    if (screen === "gate" || screen === "account") joinRoom();
+  });
+  setInterval(() => {
+    if (!user) return;
+    const p = touchPlayer(user.name);
+    p.playSeconds = (p.playSeconds || 0) + 30;
+    p.lastSeen = Date.now();
+    saveLocal();
+  }, 30000);
   document.addEventListener("fullscreenchange", syncFs);
   document.addEventListener("webkitfullscreenchange", syncFs);
   window.addEventListener("resize", () => { if (screen === "play") fitBoard(); });
