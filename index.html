@@ -322,10 +322,10 @@
   }
   .invite-banner .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
   .invite-banner.show { display: flex; animation: pop .4s cubic-bezier(.2,1.3,.4,1); }
-  #ytHold, #ytHold iframe {
-    position: fixed !important; left: -400px !important; top: 0 !important;
-    width: 200px !important; height: 120px !important; opacity: 0 !important; pointer-events: none !important;
+  #ytHold {
+    position: fixed; left: -400px; top: 0; width: 220px; height: 130px; overflow: hidden; z-index: 1;
   }
+  #ytHold iframe { width: 220px; height: 130px; border: 0; display: block; }
   .admin-table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--ink); }
   .admin-table th, .admin-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #f0e2ea; }
   .song-row { display: flex; gap: 6px; align-items: center; margin: 6px 0; color: var(--ink); }
@@ -1640,72 +1640,57 @@ function inviteSongUrl() {
   return db.song || (db.songs[0] && db.songs[0].url) || "";
 }
 let songPlayer = null;
-let songReady = false;
-let songUnlocked = false;
-let songWait = [];
 function loadYT() {
   if (window.YT && YT.Player) return;
   if (document.getElementById("ytApi")) return;
   const s = document.createElement("script");
   s.id = "ytApi";
   s.src = "https://www.youtube.com/iframe_api";
+  window.onYouTubeIframeAPIReady = function () {};
   document.head.appendChild(s);
 }
-window.onYouTubeIframeAPIReady = function () {
-  songReady = true;
-  songWait.splice(0).forEach((fn) => fn());
-};
-function withPlayer(fn) {
+function playSongById(id) {
+  if (!id) { ting(); toast("Add a YouTube link in Admin first."); return; }
   loadYT();
-  const run = () => {
-    if (songPlayer && songPlayer.playVideo) { fn(songPlayer); return; }
-    const hold = $("ytHold");
-    songPlayer = new YT.Player(hold, {
-      width: 200,
-      height: 120,
-      playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, controls: 0, enablejsapi: 1 },
-      events: {
-        onReady: () => fn(songPlayer),
-        onError: (e) => {
-          if (e.data === 101 || e.data === 150 || e.data === 100) toast("That YouTube video cannot play here. Pick another link in Admin.");
-        }
-      }
-    });
-  };
-  if (window.YT && YT.Player) run();
-  else songWait.push(run);
-}
-function warmSong() {
-  const id = youtubeId(inviteSongUrl());
-  if (!id) return;
-  withPlayer((player) => {
+  const host = $("ytHold");
+  try { if (songPlayer && songPlayer.destroy) songPlayer.destroy(); } catch { /* ignore */ }
+  songPlayer = null;
+  host.innerHTML = "";
+  const ifr = document.createElement("iframe");
+  ifr.allow = "autoplay; encrypted-media";
+  ifr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+  ifr.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&playsinline=1&rel=0&modestbranding=1&controls=0&enablejsapi=1";
+  host.appendChild(ifr);
+  function wrap() {
+    if (!(window.YT && YT.Player)) { setTimeout(wrap, 200); return; }
     try {
-      player.mute();
-      player.loadVideoById(id);
-      player.playVideo();
-      songUnlocked = true;
-      setTimeout(() => { try { player.pauseVideo(); player.unMute(); player.seekTo(0, true); } catch { /* ignore */ } }, 500);
+      songPlayer = new YT.Player(ifr, {
+        events: {
+          onReady: (e) => { try { e.target.unMute(); e.target.setVolume(100); e.target.playVideo(); } catch { /* ignore */ } },
+          onError: (e) => {
+            const code = e && e.data;
+            if (code === 150 || code === 101) toast("YouTube blocks this video. Use a lyric or audio link.");
+            else if (code === 100) toast("That video was removed or is private.");
+            else toast("This video cannot play here" + (code ? " (" + code + ")" : "") + ".");
+          }
+        }
+      });
     } catch { /* ignore */ }
-  });
+  }
+  wrap();
 }
+function warmSong() { loadYT(); }
 function playInviteSong(fromName, song) {
-  const id = youtubeId(song || inviteSongUrl());
+  const url = song || inviteSongUrl();
+  const id = youtubeId(url);
   $("inviteText").textContent = (fromName || "A friend") + " is waiting to play";
   paintFace($("inviteAv"), fromName);
   $("inviteBanner").classList.add("show");
-  $("invitePlay").dataset.song = song || inviteSongUrl();
+  $("invitePlay").dataset.song = url;
   try {
     if (Notification.permission === "granted") new Notification("XO Games", { body: (fromName || "A friend") + " invited you to play" });
   } catch { /* ignore */ }
-  if (!id) { ting(); return; }
-  withPlayer((player) => {
-    try {
-      player.unMute();
-      player.setVolume(100);
-      player.loadVideoById(id);
-      player.playVideo();
-    } catch { /* ignore */ }
-  });
+  playSongById(id);
 }
 let pendingInvite = null;
 function onInvite(d) {
@@ -1848,6 +1833,11 @@ function paintAdmin() {
     pick.addEventListener("change", () => { db.song = s.url; saveLocal(); publishBook(); });
     const label = document.createElement("span");
     label.textContent = s.title || s.url;
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "go";
+    play.textContent = "Play";
+    play.addEventListener("click", () => { db.song = s.url; saveLocal(); playSongById(youtubeId(s.url)); });
     const del = document.createElement("button");
     del.type = "button";
     del.className = "ghost";
@@ -1859,7 +1849,7 @@ function paintAdmin() {
       publishBook();
       paintAdmin();
     });
-    row.append(pick, label, del);
+    row.append(pick, play, label, del);
     songs.appendChild(row);
   });
 }
@@ -2072,6 +2062,7 @@ function boot() {
     saveLocal();
     publishBook();
     paintAdmin();
+    playSongById(youtubeId(url));
   });
   $("saveAdminPin").addEventListener("click", async () => {
     const pin = $("newAdminPin").value.trim();
@@ -2086,10 +2077,6 @@ function boot() {
   $("inviteYes").addEventListener("click", () => replyInvite(true));
   $("inviteNo").addEventListener("click", () => replyInvite(false));
   $("reloadBtn").addEventListener("click", () => location.reload());
-  document.addEventListener("pointerdown", () => {
-    if (!user || songUnlocked) return;
-    warmSong();
-  });
   setInterval(() => {
     if (!user) return;
     const p = touchPlayer(user.name);
