@@ -1640,44 +1640,71 @@ function inviteSongUrl() {
   return db.song || (db.songs[0] && db.songs[0].url) || "";
 }
 let songPlayer = null;
+let songUnlocked = false;
+let songQueue = [];
 function loadYT() {
   if (window.YT && YT.Player) return;
   if (document.getElementById("ytApi")) return;
   const s = document.createElement("script");
   s.id = "ytApi";
   s.src = "https://www.youtube.com/iframe_api";
-  window.onYouTubeIframeAPIReady = function () {};
+  window.onYouTubeIframeAPIReady = function () { songQueue.splice(0).forEach((fn) => fn()); };
   document.head.appendChild(s);
+}
+function withSongPlayer(fn) {
+  loadYT();
+  const run = () => {
+    if (songPlayer && songPlayer.playVideo) { fn(songPlayer); return; }
+    const host = $("ytHold");
+    if (!host.querySelector("iframe")) {
+      const ifr = document.createElement("iframe");
+      ifr.allow = "autoplay; encrypted-media";
+      ifr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      ifr.src = "https://www.youtube-nocookie.com/embed/?enablejsapi=1&playsinline=1&rel=0&modestbranding=1&controls=0";
+      host.appendChild(ifr);
+    }
+    if (!(window.YT && YT.Player)) { songQueue.push(run); return; }
+    songPlayer = new YT.Player(host.querySelector("iframe"), {
+      events: {
+        onReady: () => fn(songPlayer),
+        onError: (e) => {
+          const code = e && e.data;
+          if (code === 150 || code === 101) toast("YouTube blocks this video. Use a lyric or audio link.");
+          else if (code === 100) toast("That video was removed or is private.");
+          else if (code) toast("This video cannot play here (" + code + ").");
+        }
+      }
+    });
+  };
+  if (window.YT && YT.Player) run();
+  else songQueue.push(run);
+}
+function unlockSong() {
+  if (songUnlocked) return;
+  const id = youtubeId(inviteSongUrl()) || "jNQXAC9IVRw";
+  withSongPlayer((player) => {
+    try {
+      player.mute();
+      player.loadVideoById(id);
+      player.playVideo();
+      songUnlocked = true;
+      setTimeout(() => { try { player.pauseVideo(); player.unMute(); player.seekTo(0, true); } catch { /* ignore */ } }, 350);
+    } catch { /* ignore */ }
+  });
+}
+function stopSong() {
+  try { if (songPlayer && songPlayer.stopVideo) songPlayer.stopVideo(); } catch { /* ignore */ }
 }
 function playSongById(id) {
   if (!id) { ting(); toast("Add a YouTube link in Admin first."); return; }
-  loadYT();
-  const host = $("ytHold");
-  try { if (songPlayer && songPlayer.destroy) songPlayer.destroy(); } catch { /* ignore */ }
-  songPlayer = null;
-  host.innerHTML = "";
-  const ifr = document.createElement("iframe");
-  ifr.allow = "autoplay; encrypted-media";
-  ifr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-  ifr.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&playsinline=1&rel=0&modestbranding=1&controls=0&enablejsapi=1";
-  host.appendChild(ifr);
-  function wrap() {
-    if (!(window.YT && YT.Player)) { setTimeout(wrap, 200); return; }
+  withSongPlayer((player) => {
     try {
-      songPlayer = new YT.Player(ifr, {
-        events: {
-          onReady: (e) => { try { e.target.unMute(); e.target.setVolume(100); e.target.playVideo(); } catch { /* ignore */ } },
-          onError: (e) => {
-            const code = e && e.data;
-            if (code === 150 || code === 101) toast("YouTube blocks this video. Use a lyric or audio link.");
-            else if (code === 100) toast("That video was removed or is private.");
-            else toast("This video cannot play here" + (code ? " (" + code + ")" : "") + ".");
-          }
-        }
-      });
+      player.unMute();
+      player.setVolume(100);
+      player.loadVideoById(id);
+      player.playVideo();
     } catch { /* ignore */ }
-  }
-  wrap();
+  });
 }
 function warmSong() { loadYT(); }
 function playInviteSong(fromName, song) {
@@ -1694,8 +1721,9 @@ function playInviteSong(fromName, song) {
 }
 let pendingInvite = null;
 function onInvite(d) {
-  if (!d || keyName(d.to) !== keyName(user && user.name) && keyName(d.to) !== keyName(myName)) return;
-  if (keyName(d.from) === keyName(myName)) return;
+  if (!d) return;
+  if (d.fromId === me.id || keyName(d.from) === keyName(myName)) return;
+  if (keyName(d.to) !== keyName(user && user.name) && keyName(d.to) !== keyName(myName)) return;
   pendingInvite = d;
   playInviteSong(d.from || "A friend", d.song);
 }
@@ -1735,7 +1763,8 @@ async function sendInvite(name) {
     return;
   }
   const topic = await bellTopic(who);
-  const body = JSON.stringify({ t: "invite", from: myName, to: who, song: inviteSongUrl() });
+  stopSong();
+  const body = JSON.stringify({ t: "invite", from: myName, fromId: me.id, to: who, song: inviteSongUrl() });
   try {
     const r = await fetch(NET + "/" + topic, { method: "POST", body });
     if (!r.ok) toast("Could not send the invite");
@@ -1743,7 +1772,7 @@ async function sendInvite(name) {
   } catch {
     toast("Could not send the invite");
   }
-  send({ t: "invite", from: myName, to: who, song: inviteSongUrl() });
+  send({ t: "invite", from: myName, fromId: me.id, to: who, song: inviteSongUrl() });
 }
 function suggestNames() {
   const names = new Set(Object.values(db.players).map((p) => p.name));
@@ -1958,7 +1987,7 @@ async function submitAccount() {
   connectBell();
   if (Notification.permission === "default") Notification.requestPermission().catch(() => {});
   ac();
-  warmSong();
+  unlockSong();
 }
 function paintAccountMode(mode) {
   $("accMode").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.acc === mode));
@@ -2062,7 +2091,6 @@ function boot() {
     saveLocal();
     publishBook();
     paintAdmin();
-    playSongById(youtubeId(url));
   });
   $("saveAdminPin").addEventListener("click", async () => {
     const pin = $("newAdminPin").value.trim();
@@ -2077,6 +2105,16 @@ function boot() {
   $("inviteYes").addEventListener("click", () => replyInvite(true));
   $("inviteNo").addEventListener("click", () => replyInvite(false));
   $("reloadBtn").addEventListener("click", () => location.reload());
+  withSongPlayer(() => {});
+  document.addEventListener("pointerdown", () => {
+    if (songUnlocked || !songPlayer || !songPlayer.getPlayerState) return;
+    try {
+      songPlayer.mute();
+      if (songPlayer.getPlayerState() !== 1) songPlayer.playVideo();
+      songUnlocked = true;
+      setTimeout(() => { try { songPlayer.pauseVideo(); songPlayer.unMute(); } catch { /* ignore */ } }, 250);
+    } catch { /* ignore */ }
+  });
   setInterval(() => {
     if (!user) return;
     const p = touchPlayer(user.name);
