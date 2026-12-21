@@ -1176,7 +1176,11 @@ let recMime = "audio/webm";
 let recStarted = 0;
 let recTimer = 0;
 const voiceQueue = [];
-const heardVoice = new Set();
+function loadHeard() {
+  try { return new Set(JSON.parse(sessionStorage.getItem("xo-heard") || "[]")); }
+  catch { return new Set(); }
+}
+const heardVoice = loadHeard();
 let playingVoice = false;
 
 function paintRadio() {
@@ -1306,13 +1310,15 @@ async function listenNext() {
     await audio.play();
   } catch {
     finishVoice(item, localUrl);
-    toast("That message is already gone");
   }
 }
 function finishVoice(item, localUrl) {
   if (localUrl) URL.revokeObjectURL(localUrl);
   if (voiceQueue[0] === item) voiceQueue.shift();
-  if (item.id) heardVoice.add(item.id);
+  if (item.id) {
+    heardVoice.add(item.id);
+    try { sessionStorage.setItem("xo-heard", JSON.stringify([...heardVoice].slice(-40))); } catch { /* ignore */ }
+  }
   fetch(item.url, { method: "DELETE" }).catch(() => {});
   playingVoice = false;
   paintRadio();
